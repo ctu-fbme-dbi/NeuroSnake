@@ -1,0 +1,69 @@
+"""Pinned tool versions: no build default is latest, every host pin is exact."""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+import yaml
+
+
+ROOT = Path(__file__).resolve().parents[2]
+DEFINITIONS = sorted((ROOT / "profiles" / "definitions").glob("*.def"))
+BUILD_WRAPPERS = sorted((ROOT / "workflow" / "scripts").glob("build_*.sh"))
+ENVIRONMENT = ROOT / "environment.yaml"
+EXACT_PIN = re.compile(r"^[A-Za-z0-9_.+-]+==?[A-Za-z0-9_.+-]+(=[A-Za-z0-9_]+)?$")
+
+
+def _arguments(source: str) -> dict[str, str]:
+    match = re.search(r"^%arguments\s*$\n(?P<body>.*?)(?=^%|\Z)", source, re.M | re.S)
+    arguments: dict[str, str] = {}
+    if match is None:
+        return arguments
+    for raw_line in match.group("body").splitlines():
+        line = raw_line.strip()
+        if line and not line.startswith("#"):
+            name, _, value = line.partition("=")
+            arguments[name.strip()] = value.strip().strip('"')
+    return arguments
+
+
+def _environment_specs() -> list[str]:
+    environment = yaml.safe_load(ENVIRONMENT.read_text(encoding="utf-8"))
+    specs: list[str] = []
+    for item in environment["dependencies"]:
+        if isinstance(item, dict):
+            specs.extend(item.get("pip", []))
+        else:
+            specs.append(item)
+    return specs
+
+
+def test_definitions_and_wrappers_are_found():
+    assert len(DEFINITIONS) >= 8
+    assert any(path.name == "build_containers.sh" for path in BUILD_WRAPPERS)
+
+
+@pytest.mark.parametrize("definition", DEFINITIONS, ids=lambda path: path.name)
+def test_no_definition_version_argument_defaults_to_latest(definition):
+    arguments = _arguments(definition.read_text(encoding="utf-8"))
+    latest = sorted(
+        name
+        for name, value in arguments.items()
+        if name.endswith("_VERSION") and value == "latest"
+    )
+    assert latest == [], f"{definition.name} defaults {latest} to latest"
+
+
+@pytest.mark.parametrize("wrapper", BUILD_WRAPPERS, ids=lambda path: path.name)
+def test_no_build_wrapper_version_defaults_to_latest(wrapper):
+    source = wrapper.read_text(encoding="utf-8")
+    assert not re.search(r"_VERSION:-latest\b", source), f"{wrapper.name} defaults to latest"
+
+
+def test_every_environment_dependency_is_exactly_pinned():
+    specs = _environment_specs()
+    assert specs, "environment.yaml lists no dependencies"
+    unpinned = [spec for spec in specs if not EXACT_PIN.match(spec)]
+    assert unpinned == []

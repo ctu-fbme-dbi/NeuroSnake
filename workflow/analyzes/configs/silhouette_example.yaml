@@ -1,0 +1,29 @@
+# Example for run_silhouette.py. Copy it, change the paths, then run:
+#
+#   cd workflow/analyzes
+#   python run_silhouette.py --config /data/study/silhouette.yaml --dry-run
+
+output_csv: "results/silhouette_metrics.csv"
+
+# Every sub-directory of base_dir that matches the pattern is one subject.
+# In the templates, {subject} is its full path and {subject_id} its name.
+subjects:
+  base_dir: "/data/study/output"
+  pattern: "sub-*"
+  # list: [sub-01, sub-02]   # overrides the pattern
+
+# connectivity_dir      directory with the seeds_to_*.nii.gz maps of one run
+# seed_mask             seed region on the same grid
+# parcellation          label map to score; without it, winner-takes-all labels are used
+# metric                cosine (default), euclidean or correlation
+# normalize             L1-normalise the connectivity profiles (default: true)
+# subsample             maximum number of voxels (default: all), drawn with random_state
+analyses:
+  - name: "silhouette_wta"
+    # Directory of a competitive FSL run with connectivity_weighting: unit.
+    connectivity_dir: "{subject}/fsl_tract/tractography_st_{hemisphere}_ants_competitive_weight-unit"
+    seed_mask: "{subject}/masks_dwi/seed_masks/seed_{hemisphere}_from_mni_in_DWI_ants_corrected.nii.gz"
+    metric: cosine
+    normalize: true
+    wildcards:
+      hemisphere: ["left", "right"]

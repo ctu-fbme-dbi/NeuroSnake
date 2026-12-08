@@ -1,0 +1,15 @@
+# datasets/hcp_dir95.yaml — HCP single acquisition run (dir95), NOT the merged data.
+# Same as datasets/hcp.yaml but reads LR_dir95/RL_dir95 (6 b0 + ~30 dirs/shell)
+# instead of the concatenated LR/RL (18 b0 + 90 dirs/shell). Still 3-shell => multishell.
+# Used to compare a single ~95-volume run against the full merged acquisition.
+dwi_preprocessing:
+  phase_pair: [LR, RL]
+  hcp_pipeline: HCP_1200
+  total_readout_time: null
+  eddy_mem_mb: 32000
+  eddy_runtime_min: 720
+multishell: True
+input_layout:
+  custom:
+    lr_stem: "LR_dir95"
+    rl_stem: "RL_dir95"

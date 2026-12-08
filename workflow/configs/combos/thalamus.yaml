@@ -1,0 +1,134 @@
+# combos/thalamus.yaml — thalamic tractography parcellation after Behrens et al.
+# (2003): the thalamus is the seed and cortical ROIs are the targets. Runs the
+# full tractography pipeline with both engines (FSL and MRtrix), all mask
+# families, and competitive winner-takes-all assignment across targets.
+#
+# The optional `thalamic_nuclei_reference` block below generates an independent
+# T1-only FreeSurfer structural reference; it is disabled unless requested.
+pipeline_settings:
+  compartments:
+    - thalamus
+
+# Unweighted: each sampled streamline that reaches a target counts once.
+connectivity_weighting: unit
+
+# Non-tractography stages. Grouped entries take a per-algorithm list
+# (ants | fsl | fs) — comment/uncomment individual algs in place.
+# Tractography is defined ONLY in WTA_tractography below.
+enabled_stages:
+  - preprocess
+  # --- Mask registration (MNI thalamic seed + L/R cortical targets into DWI) ---
+  - seed_mni2dwi:
+      - ants
+      - fsl
+      - fs
+  - target_left_to_DWI:
+      - ants
+      - fsl
+      - fs
+  - target_right_to_DWI:
+      - ants
+      - fsl
+      - fs
+  # --- Exclusion masks (per algorithm) ---
+  - exclusion_masks_fsl
+  - exclusion_masks_ants
+  # - exclusion_masks_fs
+
+# Full target-resolved tractography: FSL + MRtrix, all three registration mask
+# families, individual cortical targets in one competitive hemisphere run.
+WTA_tractography:
+  engines:
+    fsl:
+      enabled: true
+      mask_algs: [ants, fsl, fs]
+      target_types: [single]
+      modes: [competitive]
+    mrtrix:
+      enabled: true
+      mask_algs: [ants, fsl, fs]
+      target_types: [single]
+      modes: [competitive]
+
+# Targets remain directory-driven: every .nii.gz mask in the configured target
+# directory becomes a probability channel and manifest row automatically.
+connectivity_parcellation:
+  enabled: true
+  level: target
+  target_discovery:
+    source: mask_directory
+    extensions: [.nii.gz]
+    id_from: basename
+    ordering: sorted
+    hemisphere_suffix: auto
+    aliases: {}
+  normalization: within_voxel_sum
+  assignment:
+    method: argmax
+    minimum_total_connectivity: 0
+    minimum_dominant_probability: null
+    minimum_margin: null
+    tie_tolerance: 1.0e-7
+    tie_policy: unassigned
+
+# Optional independent structural reference. Enable for the validation cohort.
+# `run` performs a private recon-all from the pipeline T1. `existing` copies only
+# aseg.mgz, norm.mgz, wmparc.mgz, and talairach.xfm from a configured subject.
+thalamic_nuclei_reference:
+  enabled: false
+  implementation: freesurfer_t1
+  atlas_version: v13
+  reconstruction:
+    mode: run               # run | existing
+    subjects_dir: ""        # required for existing; relative paths use input_path
+    subject_template: "{subject}"
+  write_posteriors: false
+  comparison_space: t1
+  use_as_seed: false
+
+# Optional convergence analysis. It maps the independent T1-only reference into
+# each backend's native DWI grid and leaves the continuous tractography
+# probability maps on their original grid.
+thalamic_convergence:
+  enabled: false
+  mapping_file: workflow/analyzes/configs/mappings/freesurfer_nuclei_to_connectivity_groups.yaml
+  engines: [fsl, mrtrix]
+  registration_backends: [ants, fsl, fs]
+  mode: competitive
+  minimum_nucleus_voxels: 10
+  create_reduced_bundle: true
+
+# Auto-generate the midline exclusion mask required by the MRtrix competitive path.
+midline_exclusion:
+  source: generated
+  generated_with: fsl
+
+# Thalamus-tuned tractography parameters, merged over base.yaml's defaults.
+tckgen:
+  # Streamlines stop at the first target they reach, and every accepted seed is
+  # recorded. This disables the legacy ACT/SIFT2 path.
+  profile: p3_native_union_stop
+  spv: 5000
+  threads: 18
+  algorithm: iFOD2
+  step: 0.5            # validated tracking step (mm)
+  angle: 45            # maximum turning angle (degrees)
+  minlength: 10        # minimum streamline length (mm)
+  maxlength: 200       # maximum streamline length (mm)
+  cutoff: 0.05         # FOD amplitude threshold
+
+masks:
+  left:
+    seed_mask:
+      name: thalamus
+      path: "thalamic_new/seeds/L_thalamus_seed.nii.gz"
+    target_mask_dir:
+      thalamus:
+        path: "thalamic_new/targets/left"
+  right:
+    seed_mask:
+      name: thalamus
+      path: "thalamic_new/seeds/R_thalamus_seed.nii.gz"
+    target_mask_dir:
+      thalamus:
+        path: "thalamic_new/targets/right"

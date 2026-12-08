@@ -1,0 +1,80 @@
+{
+  "schema_version": "neurosnake.thalamus-mask-recipe.v1",
+  "atlas_folder": "HarvardOxford",
+  "cortical": {
+    "image": "HarvardOxford-cort-maxprob-thr25-1mm.nii.gz",
+    "xml": "HarvardOxford-Cortical.xml"
+  },
+  "subcortical": {
+    "image": "HarvardOxford-sub-maxprob-thr25-1mm.nii.gz",
+    "xml": "HarvardOxford-Subcortical.xml"
+  },
+  "probability_threshold": null,
+  "midline_voxels": "right",
+  "seeds": {
+    "left": "Left Thalamus",
+    "right": "Right Thalamus"
+  },
+  "targets": {
+    "motor": [
+      "Precentral Gyrus"
+    ],
+    "occipital": [
+      "Lateral Occipital Cortex, superior division",
+      "Lateral Occipital Cortex, inferior division",
+      "Intracalcarine Cortex",
+      "Cuneal Cortex",
+      "Lingual Gyrus",
+      "Temporal Occipital Fusiform Cortex",
+      "Occipital Fusiform Gyrus",
+      "Supracalcarine Cortex",
+      "Occipital Pole"
+    ],
+    "parietal": [
+      "Superior Parietal Lobule",
+      "Supramarginal Gyrus, anterior division",
+      "Supramarginal Gyrus, posterior division",
+      "Angular Gyrus",
+      "Cingulate Gyrus, posterior division",
+      "Precuneous Cortex"
+    ],
+    "prefrontal": [
+      "Frontal Pole",
+      "Superior Frontal Gyrus",
+      "Middle Frontal Gyrus",
+      "Inferior Frontal Gyrus, pars triangularis",
+      "Inferior Frontal Gyrus, pars opercularis",
+      "Frontal Medial Cortex",
+      "Subcallosal Cortex",
+      "Paracingulate Gyrus",
+      "Cingulate Gyrus, anterior division",
+      "Frontal Orbital Cortex",
+      "Frontal Operculum Cortex"
+    ],
+    "premotor": [
+      "Juxtapositional Lobule Cortex (formerly Supplementary Motor Cortex)",
+      "Paracingulate Gyrus"
+    ],
+    "somatosensory": [
+      "Postcentral Gyrus",
+      "Central Opercular Cortex",
+      "Parietal Operculum Cortex"
+    ],
+    "temporal": [
+      "Temporal Pole",
+      "Superior Temporal Gyrus, anterior division",
+      "Superior Temporal Gyrus, posterior division",
+      "Middle Temporal Gyrus, anterior division",
+      "Middle Temporal Gyrus, posterior division",
+      "Middle Temporal Gyrus, temporooccipital part",
+      "Inferior Temporal Gyrus, anterior division",
+      "Inferior Temporal Gyrus, posterior division",
+      "Inferior Temporal Gyrus, temporooccipital part",
+      "Parahippocampal Gyrus, anterior division",
+      "Parahippocampal Gyrus, posterior division",
+      "Planum Polare",
+      "Heschl's Gyrus (includes H1 and H2)",
+      "Planum Temporale"
+    ]
+  }
+}

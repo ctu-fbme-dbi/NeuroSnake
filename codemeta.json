@@ -1,0 +1,84 @@
+{
+  "@context": "https://doi.org/10.5063/schema/codemeta-2.0",
+  "@type": "SoftwareSourceCode",
+  "name": "NeuroSnake",
+  "description": "Mask-driven, containerized workflow for reproducible diffusion-MRI connectivity-based parcellation and tractography.",
+  "license": "https://spdx.org/licenses/MIT",
+  "codeRepository": "https://github.com/ctu-fbme-dbi/NeuroSnake",
+  "issueTracker": "https://github.com/ctu-fbme-dbi/NeuroSnake/issues",
+  "url": "https://ctu-fbme-dbi.github.io/NeuroSnake/",
+  "programmingLanguage": [
+    "Python",
+    "Shell",
+    "JavaScript"
+  ],
+  "runtimePlatform": [
+    "Snakemake",
+    "Apptainer/SingularityCE",
+    "conda"
+  ],
+  "operatingSystem": [
+    "Linux",
+    "Windows (WSL2)"
+  ],
+  "applicationCategory": "Neuroimaging",
+  "developmentStatus": "active",
+  "keywords": [
+    "neuroimaging",
+    "diffusion MRI",
+    "tractography",
+    "connectivity-based parcellation",
+    "Snakemake",
+    "reproducibility",
+    "containerization"
+  ],
+  "softwareRequirements": [
+    "Linux or WSL2",
+    "conda",
+    "Apptainer or SingularityCE",
+    "An NVIDIA GPU is optional; CPU BedpostX and CPU ProbtrackX provide the portable full-pipeline route",
+    {
+      "@type": "SoftwareApplication",
+      "name": "Snakemake",
+      "url": "https://snakemake.github.io/",
+      "softwareVersion": "9.11.6"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "FSL",
+      "url": "https://fsl.fmrib.ox.ac.uk/fsl/docs/"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "MRtrix3",
+      "url": "https://www.mrtrix.org/"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "ANTs",
+      "url": "https://github.com/ANTsX/ANTs"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "name": "FreeSurfer",
+      "url": "https://surfer.nmr.mgh.harvard.edu/"
+    }
+  ],
+  "author": [
+    {
+      "@type": "Person",
+      "familyName": "Krajča",
+      "givenName": "Tomáš",
+      "email": "tomas.krajca@cvut.cz"
+    }
+  ],
+  "maintainer": {
+    "@type": "Person",
+    "familyName": "Krajča",
+    "givenName": "Tomáš",
+    "email": "tomas.krajca@cvut.cz"
+  },
+  "softwareVersion": "1.0.0",
+  "readme": "https://github.com/ctu-fbme-dbi/NeuroSnake/blob/main/README.md",
+  "buildInstructions": "https://ctu-fbme-dbi.github.io/NeuroSnake/installation/"
+}

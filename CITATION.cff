@@ -1,0 +1,115 @@
+cff-version: 1.2.0
+message: >-
+  Please cite NeuroSnake using this metadata and cite each neuroimaging tool that
+  materially contributes to the selected workflow route. Report the NeuroSnake
+  version, effective configuration, container digests, input route,
+  registration backend, and tractography engine.
+
+title: NeuroSnake
+abstract: >-
+  NeuroSnake is a mask-driven, containerized workflow for reproducible
+  diffusion-MRI connectivity-based parcellation and tractography using
+  explicit registration and tractography backends.
+type: software
+license: MIT
+version: 1.0.0
+repository-code: https://github.com/ctu-fbme-dbi/NeuroSnake
+url: https://ctu-fbme-dbi.github.io/NeuroSnake/
+
+authors:
+  - family-names: Krajča
+    given-names: Tomáš
+    email: tomas.krajca@cvut.cz
+
+keywords:
+  - neuroimaging
+  - diffusion MRI
+  - tractography
+  - connectivity-based parcellation
+  - Snakemake
+  - reproducibility
+  - containerization
+
+references:
+  - type: article
+    title: "MRtrix3: A fast, flexible and open software framework for medical image processing and visualisation"
+    authors:
+      - {family-names: Tournier, given-names: J-Donald}
+      - {family-names: Smith, given-names: Robert}
+      - {family-names: Raffelt, given-names: David}
+      - {family-names: Tabbara, given-names: Rami}
+      - {family-names: Dhollander, given-names: Thijs}
+      - {family-names: Pietsch, given-names: Maximilian}
+      - {family-names: Christiaens, given-names: Daan}
+      - {family-names: Jeurissen, given-names: Ben}
+      - {family-names: Yeh, given-names: Chun-Hung}
+      - {family-names: Connelly, given-names: Alan}
+    journal: NeuroImage
+    volume: "202"
+    start: "116137"
+    year: 2019
+    doi: 10.1016/j.neuroimage.2019.116137
+  - type: article
+    title: FSL
+    authors:
+      - {family-names: Jenkinson, given-names: Mark}
+      - {family-names: Beckmann, given-names: Christian F.}
+      - {family-names: Behrens, given-names: Timothy E.J.}
+      - {family-names: Woolrich, given-names: Mark W.}
+      - {family-names: Smith, given-names: Stephen M.}
+    journal: NeuroImage
+    volume: "62"
+    issue: "2"
+    start: "782"
+    end: "790"
+    year: 2012
+    doi: 10.1016/j.neuroimage.2011.09.015
+  - type: article
+    title: A reproducible evaluation of ANTs similarity metric performance in brain image registration
+    authors:
+      - {family-names: Avants, given-names: Brian B.}
+      - {family-names: Tustison, given-names: Nicholas J.}
+      - {family-names: Song, given-names: Gang}
+      - {family-names: Cook, given-names: Philip A.}
+      - {family-names: Klein, given-names: Arno}
+      - {family-names: Gee, given-names: James C.}
+    journal: NeuroImage
+    volume: "54"
+    start: "2033"
+    end: "2044"
+    year: 2011
+    doi: 10.1016/j.neuroimage.2010.09.025
+  - type: article
+    title: FreeSurfer
+    authors:
+      - {family-names: Fischl, given-names: Bruce}
+    journal: NeuroImage
+    volume: "62"
+    issue: "2"
+    start: "774"
+    end: "781"
+    year: 2012
+    doi: 10.1016/j.neuroimage.2012.01.021
+  - type: article
+    title: Sustainable data analysis with Snakemake
+    authors:
+      - {family-names: Mölder, given-names: Felix}
+      - {family-names: Jablonski, given-names: Kim Philipp}
+      - {family-names: Letcher, given-names: Brice}
+      - {family-names: Hall, given-names: Michael B.}
+      - {family-names: Tomkins-Tinch, given-names: Christopher H.}
+      - {family-names: Sochat, given-names: Vanessa}
+      - {family-names: Forster, given-names: Jan}
+      - {family-names: Lee, given-names: Soohyun}
+      - {family-names: Twardziok, given-names: Sven O.}
+      - {family-names: Kanitz, given-names: Alexander}
+      - {family-names: Wilm, given-names: Andreas}
+      - {family-names: Holtgrewe, given-names: Manuel}
+      - {family-names: Rahmann, given-names: Sven}
+      - {family-names: Nahnsen, given-names: Sven}
+      - {family-names: Köster, given-names: Johannes}
+    journal: F1000Research
+    volume: "10"
+    start: "33"
+    year: 2021
+    doi: 10.12688/f1000research.29032.2

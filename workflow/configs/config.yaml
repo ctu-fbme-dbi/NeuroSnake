@@ -1,0 +1,170 @@
+# Portable standalone NeuroSnake example.
+#
+# Copy this file to a study-owned location and replace every /data/neurosnake
+# example. The starter is CPU-first; GPU algorithms are explicit opt-ins.
+
+schema_version: "1.0.0"
+
+input_path: /data/neurosnake/input
+output_path: /data/neurosnake/output/run-01
+oasis_brain_masks_ants: /data/neurosnake/reference/OASIS-TRT-20
+fsl_templates: /data/neurosnake/reference/fsl
+
+runtime:
+  mode: local
+
+input_layout:
+  mode: custom
+  custom:
+    subject_dir: "{subject}/base"
+    ap_stem: AP
+    pa_stem: PA
+    lr_stem: LR
+    rl_stem: RL
+    t1_stem: T1
+
+input_data:
+  processing_level: raw
+  raw:
+    source: study raw diffusion input
+    source_uri: study://replace-with-versioned-input-identity
+    coordinate_space: acquisition_native_DWI
+    gradient_geometry_correction: not_recorded
+    gradient_deviation_modeling: not_recorded
+
+dwi_preprocessing:
+  phase_pair: [AP, PA]
+  rpe_mode: all
+  hcp_pipeline: ""
+  total_readout_time: null
+  eddy_gpu_slots: 0
+
+output_layout:
+  mode: custom
+
+pipeline_settings:
+  subjects: [sub-001]
+  compartments: [thalamus]
+  hemispheres: [left, right]
+  t1_brain_extraction: ants
+  dwi_brain_mask: ants
+  fsl_brain_extraction: ants
+
+masks:
+  path: /data/neurosnake/masks
+  exclusion_mask_dir:
+    path: /data/neurosnake/masks/avoid
+  left:
+    seed_mask:
+      name: thalamus
+      path: seeds/thalamus_left.nii.gz
+    target_mask_dir:
+      thalamus:
+        path: targets/left
+  right:
+    seed_mask:
+      name: thalamus
+      path: seeds/thalamus_right.nii.gz
+    target_mask_dir:
+      thalamus:
+        path: targets/right
+
+enabled_stages:
+  - preprocess
+  - seed_mni2dwi: [ants]
+  - target_left_to_DWI: [ants]
+  - target_right_to_DWI: [ants]
+  - bedpostx_cpu
+
+probtrackx_compute: cpu
+connectivity_weighting: unit
+
+WTA_tractography:
+  engines:
+    fsl:
+      enabled: true
+      mask_algs: [ants]
+      target_types: [single]
+      modes: [competitive]
+    mrtrix:
+      enabled: false
+      mask_algs: [ants]
+      target_types: [single]
+      modes: [competitive]
+
+connectivity_parcellation:
+  enabled: true
+  level: target
+  target_discovery:
+    source: mask_directory
+    extensions: [.nii.gz]
+    id_from: basename
+    ordering: sorted
+    hemisphere_suffix: auto
+    aliases: {}
+  normalization: within_voxel_sum
+  assignment:
+    method: argmax
+    minimum_total_connectivity: 0
+    minimum_dominant_probability: null
+    minimum_margin: null
+    tie_tolerance: 1.0e-7
+    tie_policy: unassigned
+
+quality_control:
+  policy: general_research_v1
+  affine_tolerance_mm: 0.001
+  # true: a stage QC job with a hard FAIL stops dependent work (Snakemake failure handling)
+  stop_on_stage_fail: false
+  # error: a coded qform that differs from the sform beyond 1e-5 stops the run (grid policy v1).
+  # accept: a qform that is only the float32-quaternion encoding of the same sform is not a
+  # conflict (common in raw HCP DWI headers; see docs/troubleshooting.md).
+  qform_quaternion_precision: error
+  probability_tolerance: 1.0e-6
+  probability_sum_tolerance: 1.0e-4
+  thresholds: {}
+
+stochastic_control:
+  mode: uncontrolled
+
+mask_registration_fs:
+  model: affine
+  t1_to_dwi_backend: fsl
+  t1_to_dwi_fs_mode: rigid
+
+singularity:
+  enabled: true
+  fsl: profiles/containers/fsl.sif
+  mrtrix: profiles/containers/mrtrix_with_fsl.sif
+  ants: profiles/containers/ants.sif
+  synthstrip: profiles/containers/freesurfer.sif
+  freesurfer: profiles/containers/freesurfer.sif
+  synthmorph: profiles/containers/freesurfer_fsl_ants.sif
+  freesurfer_fsl_ants: profiles/containers/freesurfer_fsl_ants.sif
+  bash_python: profiles/containers/bash_python.sif
+  mrtrix_ants: profiles/containers/mrtrix_with_ants.sif
+  env_file_setter: workflow/scripts/export_vars.sh
+  fs_license: ""
+
+threads: 4
+random_seed: 42
+tensor_fit:
+  max_bval: 1000
+
+# Resource values are scheduling estimates, not minimum hardware.
+resources:
+  default: {threads: 1, mem_mb: 3000, runtime: 120}
+  light: {threads: 1, mem_mb: 2000, runtime: 60}
+  medium: {threads: 2, mem_mb: 6000, runtime: 480}
+  heavy: {threads: 4, mem_mb: 12000, runtime: 1440}
+  limits:
+    gpu_slots: 0
+    heavy_slots: 1
+    medium_slots: 1
+    light_slots: 2
+  rules:
+    bedpostx_cpu_fsl: {threads: 4, mem_mb: 12000, runtime: 2880}
+    probtrackx2_cpu: {threads: 4, mem_mb: 12000, runtime: 2880}
+    # Threads come from WTA_tractography.mrtrix_traversal.threads; these set memory and wall time.
+    traversal_cell_mrtrix_st: {threads: 4, mem_mb: 32000, runtime: 2880}
+    traversal_postanalysis_mrtrix_st: {threads: 4, mem_mb: 32000, runtime: 1440}

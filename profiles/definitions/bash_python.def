@@ -1,0 +1,49 @@
+Bootstrap: docker
+From: python:3.13-slim
+
+%labels
+    Description "Minimal Python 3.13 + bash container"
+
+%help
+    This image provides Python 3.13 and basic shell tooling.
+    Examples:
+      apptainer exec python313.sif python -V
+      apptainer shell python313.sif
+
+%environment
+    export LC_ALL=C.UTF-8
+    export LANG=C.UTF-8
+    export PYTHONDONTWRITEBYTECODE=1
+    export PYTHONUNBUFFERED=1
+    export PATH=/usr/local/bin:$PATH
+
+%post
+    set -eux
+    apt-get update
+    # Basic shell/core utilities you’d expect in a tiny image
+    apt-get install -y --no-install-recommends \
+        bash ca-certificates curl wget git vim-tiny less procps \
+        build-essential
+    rm -rf /var/lib/apt/lists/*
+
+    # Ensure pip tooling is current
+    python -m pip install --no-cache-dir --upgrade pip setuptools wheel
+
+    # (Optional) create a clean virtualenv for user packages
+    python -m venv /opt/venv
+    . /opt/venv/bin/activate
+    pip install --no-cache-dir ipython
+    # Place to add requirements.txt if desired
+    deactivate
+
+%runscript
+    # Default: run whatever you pass; if nothing passed, open bash.
+    if [ $# -gt 0 ]; then
+        exec /bin/bash -lc "$*"
+    else
+        exec /bin/bash -l
+    fi
+
+%test
+    python -V
+    /bin/bash --version | head -n1

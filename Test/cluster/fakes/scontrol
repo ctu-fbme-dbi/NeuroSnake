@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Fake scontrol: logs its argv and prints a two-line record. FAKE_SCHED_STATUS_EXIT sets the exit code.
+set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/fake_common.sh"
+fake_log_argv scontrol "$@"
+job="${*: -1}"
+printf 'JobId=%s\n   JobState=RUNNING\n' "$job"
+exit "${FAKE_SCHED_STATUS_EXIT:-0}"

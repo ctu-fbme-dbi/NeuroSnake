@@ -1,0 +1,29 @@
+{
+  "title": "NeuroSnake",
+  "upload_type": "software",
+  "description": "<p>NeuroSnake is a mask-driven, containerized workflow for reproducible diffusion-MRI connectivity-based parcellation and tractography using explicit registration and tractography backends.</p>",
+  "version": "1.0.0",
+  "access_right": "open",
+  "license": "mit",
+  "creators": [
+    {
+      "name": "Krajča, Tomáš"
+    }
+  ],
+  "keywords": [
+    "neuroimaging",
+    "diffusion MRI",
+    "tractography",
+    "connectivity-based parcellation",
+    "Snakemake",
+    "reproducibility",
+    "containerization"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://ctu-fbme-dbi.github.io/NeuroSnake/",
+      "relation": "isDocumentedBy",
+      "resource_type": "other"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+software-deployment-method: apptainer
+apptainer-args: "--cleanenv"
+printshellcmds: true
+rerun-triggers: mtime

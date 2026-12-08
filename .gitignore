@@ -1,0 +1,48 @@
+# Python and test caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# Environments and package outputs
+.venv/
+venv/
+build/
+dist/
+*.egg-info/
+
+# Workflow/runtime outputs
+.snakemake/
+.cache/
+.config/matplotlib/
+logs/
+site/
+*.log
+*.o[0-9]*
+*.e[0-9]*
+*-tmp*/
+workflow/configs/_effective.yaml
+
+# Containers, credentials, data, and results
+profiles/containers/*.sif
+.env
+.envrc
+.license*
+/Data/
+/HCP/
+/output/
+/results/
+demo/phantom/
+demo/phantom_out/
+demo/runs/
+demo/.config_demo.resolved.yaml
+*.nii
+*.nii.gz
+*.mif
+*.tck
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store

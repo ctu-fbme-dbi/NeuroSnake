@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "neurosnake"
+version = "1.0.0"
+description = "Typed configuration and command interface for the NeuroSnake workflow"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+  { name = "Tomáš Krajča", email = "tomas.krajca@cvut.cz" },
+]
+dependencies = [
+  "matplotlib>=3.10",
+  "nibabel>=5.3",
+  "numpy>=2.3",
+  "pydantic>=2.11,<3",
+  "PyYAML>=6",
+  "scipy>=1.15",
+  "snakemake>=9.11.6,<10",
+]
+
+[project.optional-dependencies]
+bids = ["pybids>=0.22,<0.23"]
+docs = ["mkdocs==1.6.1", "mkdocs-material==9.7.6"]
+
+[project.urls]
+Homepage = "https://ctu-fbme-dbi.github.io/NeuroSnake/"
+Documentation = "https://ctu-fbme-dbi.github.io/NeuroSnake/"
+Repository = "https://github.com/ctu-fbme-dbi/NeuroSnake"
+Issues = "https://github.com/ctu-fbme-dbi/NeuroSnake/issues"
+
+[project.scripts]
+neurosnake = "neurosnake.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "workflow/lib"}
+
+[tool.setuptools.packages.find]
+where = ["workflow/lib"]
+
+[tool.setuptools.package-data]
+neurosnake = ["data/*.json"]

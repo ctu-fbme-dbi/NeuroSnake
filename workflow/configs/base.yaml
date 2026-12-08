@@ -1,0 +1,125 @@
+# base.yaml — shared NeuroSnake layer (dataset/env/combo agnostic).
+# Merge order: base -> datasets/<ds> -> environments/<env> -> combos/<combo>.
+# Later layers win; mappings merge key-wise, lists/scalars replace wholesale.
+
+input_layout:
+  mode: custom
+  custom:
+    subject_dir: "{subject}/base"
+    ap_stem: "AP"
+    pa_stem: "PA"
+    lr_stem: "LR"
+    rl_stem: "RL"
+    t1_stem: "T1"
+  bids:
+    session: ""
+    database_path: ""
+    validate: true
+    ap: { direction: AP }
+    pa: { direction: PA }
+    lr: { direction: LR }
+    rl: { direction: RL }
+    t1: {}
+
+input_data:
+  processing_level: raw
+  hcp_preprocessed:
+    staged_dir: hcp_preprocessed
+    data: data.nii.gz
+    bvals: bvals
+    bvecs: bvecs
+    brain_mask: nodif_brain_mask.nii.gz
+    manifest: import_manifest.json
+    bedpostx: hcp_bedpostx
+    reuse_bedpostx: false
+
+dwi_preprocessing:
+  rpe_mode: all
+  # phase_pair / hcp_pipeline / total_readout_time / multishell come from datasets/<ds>.yaml
+
+output_layout:
+  mode: custom
+  bids_derivatives:
+    name: "neurosnake"
+    desc: "preproc"
+    dataset_name: "NeuroSnake derivatives"
+    root: ""
+    session: ""
+    prefer_debiased_t1: false
+
+# Mandatory per-subject HTML + JSON QC. Hard artifact-integrity failures are
+# fixed; dataset-sensitive thresholds are opt-in until a validated profile is
+# selected. Threshold values may define `warning`, `fail`, or both.
+quality_control:
+  policy: general_research_v1
+  affine_tolerance_mm: 0.001
+  # true: a stage QC job with a hard FAIL stops dependent work (Snakemake failure handling)
+  stop_on_stage_fail: false
+  # error: a coded qform that differs from the sform beyond 1e-5 stops the run (grid policy v1).
+  # accept: a qform that is only the float32-quaternion encoding of the same sform is not a
+  # conflict (common in raw HCP DWI headers; see docs/troubleshooting.md).
+  qform_quaternion_precision: error
+  probability_tolerance: 1.0e-6
+  probability_sum_tolerance: 1.0e-4
+  thresholds: {}
+
+# Optional: also emit .nii.gz copies of the MRtrix competitive tractography maps
+# (density / ratio / WTA result + per-target maps) under a `nifti/` subdir, so they
+# can be viewed in standard NIfTI viewers (fsleyes, freeview, ITK-SNAP) rather than
+# only mrview. Additive and off by default; the FSL path already writes NIfTI.
+mrtrix_nifti_export: false
+
+# Cross-engine target-connectivity weighting has deliberately no global
+# default. Anatomy profiles that use the explicit-weighting contract must set exactly one
+# of: unit | path_length. Omitted legacy profiles retain their historical
+# engine-specific behavior and legacy output identities.
+# connectivity_weighting: unit
+
+pipeline_settings:
+  hemispheres:
+    - left
+    - right
+  t1_brain_extraction: "ants"
+  synthstrip_opts: ""
+  # Diffusion-space brain masks. This explicit mapping preserves historical
+  # behavior; replace the mapping with one scalar (fsl|ants|synthstrip) to use
+  # the same provider for BedpostX, FSL tractography, and quantification.
+  dwi_brain_mask:
+    bedpostx: ants
+    fsl_tractography: fsl
+    quant: fsl
+  synthstrip_validation_relpaths:
+    - masks/T1
+    - masks/mean_b0
+  # compartments come from combos/<combo>.yaml
+
+threads: 15
+random_seed: 42
+
+# Compute backend for FSL probabilistic tracking: cpu | gpu.
+# CPU is the portable default. GPU acceleration must be selected explicitly in
+# a study overlay and paired with an accelerator-capable execution profile.
+# BedpostX picks its own backend through enabled_stages: enable exactly one of
+# bedpostx_gpu or bedpostx_cpu. Tractography consumes whichever one is enabled.
+# The two choices are independent — CPU BedpostX with GPU tracking is valid.
+probtrackx_compute: cpu
+
+probtrackx_fsl:
+  mode: "competitive"
+  mask_alg: "ants"
+  post:
+    wta_min_ratio: 0.05
+    wta_eq_tolerance: 1.0e-12
+    single_map_max_fraction: 0.05
+mask_registration_fs:
+  model: "affine"
+  t1_to_dwi_backend: "fsl"
+  t1_to_dwi_fs_mode: "rigid"
+mrtrix_tractography:
+  mode: "competitive"
+  wta_min_ratio: 0.05
+  wta_eq_tolerance: 1.0e-12
+tckgen:
+  profile: legacy_act
+  spv: 5000
+  algorithm: iFOD2

@@ -1,0 +1,144 @@
+# MRtrix + FSL on Debian Bookworm. Defaults are the versions of the evidence
+# runs (MRtrix tag 3.0.8, FSL 6.0.7.22); other versions: --build-arg.
+
+Bootstrap: docker
+From: debian:bookworm
+
+%arguments
+    MRTRIX_VERSION=3.0.8
+    FSL_VERSION=6.0.7.22
+
+%environment
+    export LANG="en_US.UTF-8"
+    export LC_ALL="en_US.UTF-8"
+    export ND_ENTRYPOINT="/neurodocker/startup.sh"
+    export MRTRIX_NTHREADS="8"
+    # FSL env
+    export FSLDIR="/opt/fsl"
+    export FSLOUTPUTTYPE="NIFTI_GZ"
+    export PATH="$PATH:/opt/mrtrix3/bin:$FSLDIR/bin"
+
+%post
+    export DEBIAN_FRONTEND=noninteractive
+    export ND_ENTRYPOINT="/neurodocker/startup.sh"
+
+    # --- Base tools & locales ---
+    apt-get update -qq
+    apt-get install -y -q --no-install-recommends \
+        apt-utils bzip2 ca-certificates curl locales unzip
+    rm -rf /var/lib/apt/lists/*
+    sed -i -e 's/# en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen
+    dpkg-reconfigure --frontend=noninteractive locales
+    update-locale LANG="en_US.UTF-8"
+
+    chmod 777 /opt && chmod a+s /opt
+    mkdir -p /neurodocker
+    if [ ! -f "$ND_ENTRYPOINT" ]; then
+      echo '#!/usr/bin/env bash' > "$ND_ENTRYPOINT"
+      echo 'set -e' >> "$ND_ENTRYPOINT"
+      echo 'export USER="${USER:=`whoami`}"' >> "$ND_ENTRYPOINT"
+      echo 'if [ -n "$1" ]; then "$@"; else /usr/bin/env bash; fi' >> "$ND_ENTRYPOINT"
+    fi
+    chmod -R 777 /neurodocker && chmod a+s /neurodocker
+
+    # --- Build deps for MRtrix ---
+    apt-get update -qq
+    apt-get install -y -q --no-install-recommends \
+        bash coreutils ca-certificates curl git build-essential pkg-config python3 python-is-python3 \
+        libeigen3-dev zlib1g-dev libtiff5-dev libpng-dev libfftw3-dev
+    rm -rf /var/lib/apt/lists/*
+
+    # --- MRtrix (a tag, branch or commit; latest selects the newest release) ---
+    requested_mrtrix='{{ MRTRIX_VERSION }}'
+    if [ "$requested_mrtrix" = "latest" ]; then
+        latest_url="$(curl -fsSL -o /dev/null -w '%{url_effective}' \
+            https://github.com/MRtrix3/mrtrix3/releases/latest)"
+        resolved_mrtrix_ref="${latest_url##*/}"
+    else
+        resolved_mrtrix_ref="$requested_mrtrix"
+    fi
+    case "$resolved_mrtrix_ref" in
+        ""|*[!A-Za-z0-9._/-]*)
+            echo "ERROR: invalid MRTRIX_VERSION build argument" >&2
+            exit 1
+            ;;
+    esac
+    git init /opt/mrtrix3
+    git -C /opt/mrtrix3 remote add origin https://github.com/MRtrix3/mrtrix3.git
+    git -C /opt/mrtrix3 fetch --depth 1 origin "$resolved_mrtrix_ref"
+    git -C /opt/mrtrix3 checkout --detach FETCH_HEAD
+    cd /opt/mrtrix3
+    ./configure -nogui
+    ./build
+    test -x /opt/mrtrix3/bin/mrconvert
+    resolved_mrtrix="$(git -C /opt/mrtrix3 rev-parse HEAD)"
+
+    # --- FSL (a numeric release; latest selects the installer's newest) ---
+    # We install to /opt/fsl regardless of version so PATH is stable.
+    requested_fsl='{{ FSL_VERSION }}'
+    case "$requested_fsl" in
+        latest) ;;
+        *[!0-9.]*)
+            echo "ERROR: FSL_VERSION must be latest or a numeric release" >&2
+            exit 1
+            ;;
+    esac
+    if [ "$requested_fsl" = "latest" ]; then
+        curl -fsSL https://fsl.fmrib.ox.ac.uk/fsldownloads/fslconda/releases/fslinstaller.py \
+          | python3 - -d /opt/fsl --skip_registration
+    else
+        curl -fsSL https://fsl.fmrib.ox.ac.uk/fsldownloads/fslconda/releases/fslinstaller.py \
+          | python3 - -d /opt/fsl -V "$requested_fsl" --skip_registration
+    fi
+    resolved_fsl="$(tr -d '[:space:]' < /opt/fsl/etc/fslversion)"
+    if [ "$requested_fsl" != "latest" ] && [ "$resolved_fsl" != "$requested_fsl" ]; then
+        echo "ERROR: requested FSL $requested_fsl but installed $resolved_fsl" >&2
+        exit 1
+    fi
+    mkdir -p /opt/neurosnake
+    printf '%s\n' "$requested_mrtrix" > /opt/neurosnake/mrtrix-requested-version
+    printf '%s\n' "$resolved_mrtrix_ref" > /opt/neurosnake/mrtrix-resolved-ref
+    printf '%s\n' "$resolved_mrtrix" > /opt/neurosnake/mrtrix-resolved-version
+    printf '%s\n' "$requested_fsl" > /opt/neurosnake/fsl-requested-version
+    printf '%s\n' "$resolved_fsl" > /opt/neurosnake/fsl-resolved-version
+
+    # Ensure env is available for all shells
+    echo 'export FSLDIR=/opt/fsl'                >  /etc/profile.d/fsl.sh
+    echo 'export FSLOUTPUTTYPE=NIFTI_GZ'         >> /etc/profile.d/fsl.sh
+    echo 'export PATH=$PATH:/opt/mrtrix3/bin:$FSLDIR/bin' >> /etc/profile.d/fsl.sh
+    chmod 644 /etc/profile.d/fsl.sh
+
+%runscript
+    /neurodocker/startup.sh
+
+%labels
+    org.neurosnake.component mrtrix-with-fsl
+    org.neurosnake.mrtrix.requested-version {{ MRTRIX_VERSION }}
+    org.neurosnake.fsl.requested-version {{ FSL_VERSION }}
+
+%test
+    test -s /opt/fsl/etc/fslversion
+    test -x /opt/fsl/bin/probtrackx2_gpu
+    test -x /opt/mrtrix3/bin/mrconvert
+    python3 - <<'PY'
+from pathlib import Path
+
+
+root = Path("/opt/neurosnake")
+requested_fsl = (root / "fsl-requested-version").read_text().strip()
+resolved_fsl = (root / "fsl-resolved-version").read_text().strip()
+installed_fsl = Path("/opt/fsl/etc/fslversion").read_text().strip()
+requested_mrtrix = (root / "mrtrix-requested-version").read_text().strip()
+resolved_mrtrix_ref = (root / "mrtrix-resolved-ref").read_text().strip()
+resolved_mrtrix = (root / "mrtrix-resolved-version").read_text().strip()
+if resolved_fsl != installed_fsl:
+    raise SystemExit("resolved and installed FSL releases differ")
+if requested_fsl != "latest" and requested_fsl != resolved_fsl:
+    raise SystemExit("requested and resolved FSL releases differ")
+if not resolved_mrtrix_ref or len(resolved_mrtrix) != 40:
+    raise SystemExit("MRtrix request did not resolve to a release/ref and Git commit")
+print(
+    f"validated FSL {requested_fsl} -> {resolved_fsl}; "
+    f"MRtrix {requested_mrtrix} -> {resolved_mrtrix_ref} -> {resolved_mrtrix}"
+)
+PY

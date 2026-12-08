@@ -1,0 +1,26 @@
+Bootstrap: docker
+From: freesurfer/synthstrip:{{ SYNTHSTRIP_VERSION }}
+
+%arguments
+    SYNTHSTRIP_VERSION=
+
+%labels
+    Author NeuroSnake
+    Description Standalone SynthStrip container from Docker Hub
+    org.neurosnake.synthstrip.requested-version {{ SYNTHSTRIP_VERSION }}
+
+%runscript
+    exec mri_synthstrip "$@"
+
+%test
+    test -x "$(command -v mri_synthstrip)"
+
+%help
+    SynthStrip standalone image (FreeSurfer team).
+    Upstream source: docker://freesurfer/synthstrip:{{ SYNTHSTRIP_VERSION }}
+
+    SYNTHSTRIP_VERSION has no default and must name a published tag:
+      apptainer build --build-arg SYNTHSTRIP_VERSION=<tag> ...
+
+    Example:
+      apptainer exec synthstrip.sif mri_synthstrip -i in.nii.gz -o out_brain.nii.gz -m out_mask.nii.gz

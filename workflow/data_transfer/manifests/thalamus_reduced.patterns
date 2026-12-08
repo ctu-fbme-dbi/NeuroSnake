@@ -1,0 +1,5 @@
+# Smallest sufficient transfer for the implemented thalamic validation study.
+config.effective.*.yaml
+logs/**
+output/*/validation/thalamic_nuclei/reduced_bundle/**
+!**/.snakemake/**

@@ -1,0 +1,25 @@
+comparison_id: thalamus_freesurfer_convergence_v1
+mapping_file: ../mappings/freesurfer_nuclei_to_connectivity_groups.yaml
+comparison_space: native_dwi_per_registration_backend
+label_interpolation: nearest_neighbor
+continuous_interpolation: none
+primary_estimands:
+  - nucleus_target_probability_profile
+  - expected_target_enrichment_vs_uniform
+  - dominant_expected_target_fraction
+  - primary_group_soft_dice
+  - primary_group_dice
+secondary_estimands:
+  - jaccard
+  - sensitivity
+  - precision
+  - volume_similarity
+  - centroid_displacement_mm
+  - mean_surface_distance_mm
+  - hausdorff95_mm
+  - surface_dice_1mm
+  - surface_dice_2mm
+excluded_claims:
+  - freesurfer_is_ground_truth
+  - one_to_one_mapping_for_diffuse_or_multi_target_nuclei
+  - pooling_hemispheres_without_a_hemisphere_factor

@@ -1,0 +1,19 @@
+# Example overlay: adds the worked example stage dwi_shell_summary.
+#
+# Lists replace the list in the layer below, so this file restates the demo
+# stages and appends dwi_shell_summary. Copy the enabled_stages list of the
+# preset you run and append the one line to use it with another preset.
+#
+#   neurosnake plan --config <run config> --overlay docs/examples/dwi_shell_summary.yaml
+
+enabled_stages:
+  - preprocess
+  - seed_mni2dwi:
+      - ants
+  - target_left_to_DWI:
+      - ants
+  - target_right_to_DWI:
+      - ants
+  - exclusion_masks_ants
+  - bedpostx_cpu
+  - dwi_shell_summary

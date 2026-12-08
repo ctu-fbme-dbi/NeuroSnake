@@ -1,0 +1,120 @@
+# MRtrix + ANTs on Debian Bookworm. Defaults are the versions of the evidence
+# runs (MRtrix tag 3.0.8, ANTs 2.6.5); other versions: --build-arg.
+
+Bootstrap: docker
+From: debian:bookworm
+
+%arguments
+    MRTRIX_VERSION=3.0.8
+    ANTS_VERSION=2.6.5
+
+%environment
+    export LANG="en_US.UTF-8"
+    export LC_ALL="en_US.UTF-8"
+    export ND_ENTRYPOINT="/neurodocker/startup.sh"
+    export MRTRIX_NTHREADS="8"
+    export ANTSPATH="/opt/ants"
+    export PATH="/opt/ants:/opt/mrtrix3/bin:$PATH"
+
+%post
+    export DEBIAN_FRONTEND=noninteractive
+    export ND_ENTRYPOINT="/neurodocker/startup.sh"
+
+    apt-get update -qq
+    apt-get install -y -q --no-install-recommends \
+        apt-utils bash bc bzip2 build-essential ca-certificates coreutils curl \
+        git libeigen3-dev libfftw3-dev libgomp1 libpng-dev libtiff5-dev locales \
+        pkg-config python3 python-is-python3 unzip zlib1g-dev
+    rm -rf /var/lib/apt/lists/*
+    sed -i -e 's/# en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen
+    dpkg-reconfigure --frontend=noninteractive locales
+    update-locale LANG="en_US.UTF-8"
+
+    mkdir -p /neurodocker /opt/neurosnake
+    if [ ! -f "$ND_ENTRYPOINT" ]; then
+        printf '%s\n' \
+            '#!/usr/bin/env bash' \
+            'set -e' \
+            'export USER="${USER:=`whoami`}"' \
+            'if [ -n "$1" ]; then "$@"; else /usr/bin/env bash; fi' \
+            > "$ND_ENTRYPOINT"
+    fi
+    chmod 755 "$ND_ENTRYPOINT"
+
+    requested_ants='{{ ANTS_VERSION }}'
+    if [ "$requested_ants" = "latest" ]; then
+        latest_url="$(curl -fsSL -o /dev/null -w '%{url_effective}' \
+            https://github.com/ANTsX/ANTs/releases/latest)"
+        resolved_ants="${latest_url##*/}"
+        resolved_ants="${resolved_ants#v}"
+    else
+        resolved_ants="${requested_ants#v}"
+    fi
+    case "$resolved_ants" in
+        ""|*[!0-9.]*)
+            echo "ERROR: ANTS_VERSION must resolve to a numeric stable release" >&2
+            exit 1
+            ;;
+    esac
+    curl -fsSL -o /tmp/ants.zip \
+        "https://github.com/ANTsX/ANTs/releases/download/v$resolved_ants/ants-$resolved_ants-centos7-X64-gcc.zip"
+    unzip -q /tmp/ants.zip -d /opt
+    rm /tmp/ants.zip
+    test -d "/opt/ants-$resolved_ants"
+    if [ -d "/opt/ants-$resolved_ants/bin" ]; then
+        mv "/opt/ants-$resolved_ants"/bin/* "/opt/ants-$resolved_ants"/
+    fi
+    ln -s "/opt/ants-$resolved_ants" /opt/ants
+    test -x /opt/ants/antsRegistration
+
+    requested_mrtrix='{{ MRTRIX_VERSION }}'
+    if [ "$requested_mrtrix" = "latest" ]; then
+        latest_url="$(curl -fsSL -o /dev/null -w '%{url_effective}' \
+            https://github.com/MRtrix3/mrtrix3/releases/latest)"
+        resolved_mrtrix_ref="${latest_url##*/}"
+    else
+        resolved_mrtrix_ref="$requested_mrtrix"
+    fi
+    case "$resolved_mrtrix_ref" in
+        ""|*[!A-Za-z0-9._/-]*)
+            echo "ERROR: invalid MRTRIX_VERSION build argument" >&2
+            exit 1
+            ;;
+    esac
+    git init /opt/mrtrix3
+    git -C /opt/mrtrix3 remote add origin https://github.com/MRtrix3/mrtrix3.git
+    git -C /opt/mrtrix3 fetch --depth 1 origin "$resolved_mrtrix_ref"
+    git -C /opt/mrtrix3 checkout --detach FETCH_HEAD
+    cd /opt/mrtrix3
+    ./configure -nogui
+    ./build
+    test -x /opt/mrtrix3/bin/mrconvert
+    resolved_mrtrix="$(git -C /opt/mrtrix3 rev-parse HEAD)"
+
+    printf '%s\n' "$requested_ants" > /opt/neurosnake/ants-requested-version
+    printf '%s\n' "$resolved_ants" > /opt/neurosnake/ants-resolved-version
+    printf '%s\n' "$requested_mrtrix" > /opt/neurosnake/mrtrix-requested-version
+    printf '%s\n' "$resolved_mrtrix_ref" > /opt/neurosnake/mrtrix-resolved-ref
+    printf '%s\n' "$resolved_mrtrix" > /opt/neurosnake/mrtrix-resolved-version
+
+%labels
+    org.neurosnake.component mrtrix-with-ants
+    org.neurosnake.ants.requested-version {{ ANTS_VERSION }}
+    org.neurosnake.mrtrix.requested-version {{ MRTRIX_VERSION }}
+
+%runscript
+    /neurodocker/startup.sh
+
+%test
+    test -x /opt/ants/antsRegistration
+    test -x /opt/mrtrix3/bin/mrconvert
+    test -s /opt/neurosnake/ants-resolved-version
+    test -s /opt/neurosnake/mrtrix-resolved-ref
+    test -s /opt/neurosnake/mrtrix-resolved-version
+    requested_ants="$(cat /opt/neurosnake/ants-requested-version)"
+    resolved_ants="$(cat /opt/neurosnake/ants-resolved-version)"
+    test "$requested_ants" = "latest" || test "${requested_ants#v}" = "$resolved_ants"
+    test "$(git -C /opt/mrtrix3 rev-parse HEAD)" = \
+        "$(cat /opt/neurosnake/mrtrix-resolved-version)"
+    /opt/ants/antsRegistration --version
+    /opt/mrtrix3/bin/mrconvert -version

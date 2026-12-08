@@ -1,0 +1,73 @@
+# Human example study file: one HCP Young Adult subject, raw LR/RL diffusion,
+# thalamus preset, both tractography engines, GPU BedpostX and GPU probtrackx.
+#
+# This is an overlay, not a standalone configuration. It is applied last, after
+# the rest of the configuration (see examples/README.md):
+#   base.yaml            - defaults for every key below
+#   datasets/hcp.yaml    - HCP raw acquisition: LR/RL, HCP_1200 readout, multishell
+#   environments/wsl.yaml - container and runtime defaults (overridden below)
+#   resources.yaml       - scheduling resources per rule
+#   combos/thalamus.yaml - thalamus masks, stages and tractography (replaced below only where listed)
+#
+# Replace every /data/study path with the location on your machine.
+
+# Input root: /data/study/hcp/subject01/ holds the raw LR and RL diffusion and T1.
+input_path: /data/study/hcp
+# Output root: results go to /data/study/output/subject01/.
+output_path: /data/study/output
+# Masks root: seed and target masks are read from folders below it, for example
+# /data/study/masks/thalamic_new/seeds/. docs/masks.md says how they are made.
+masks:
+  path: /data/study/masks
+  exclusion_mask_dir:
+    path: /data/study/masks/avoid
+# ANTs brain extraction template (OASIS-TRT-20) and FSL standard templates.
+oasis_brain_masks_ants: /data/study/reference/OASIS-TRT-20
+fsl_templates: /data/study/reference/fsl
+
+pipeline_settings:
+  # Placeholder: replace it with your HCP Young Adult subject identifier. Add more
+  # identifiers to run more subjects.
+  subjects: ["subject01"]
+
+# GPU probabilistic tracking with FSL probtrackx2_gpu.
+probtrackx_compute: gpu
+
+# Non-tractography stages. The preset's list is replaced here so that GPU BedpostX
+# is enabled; the entries are the preset's own, plus bedpostx_gpu. Keep the two
+# lists in step when the preset changes (Test/docs/test_examples.py checks this).
+enabled_stages:
+  - preprocess
+  - seed_mni2dwi:
+      - ants
+      - fsl
+      - fs
+  - target_left_to_DWI:
+      - ants
+      - fsl
+      - fs
+  - target_right_to_DWI:
+      - ants
+      - fsl
+      - fs
+  - exclusion_masks_fsl
+  - exclusion_masks_ants
+  # GPU BedpostX: the model that FSL tractography reads. Use bedpostx_cpu instead
+  # for a CPU run; enable exactly one of the two.
+  - bedpostx_gpu
+
+# Containers, relative to the checkout that runs NeuroSnake.
+singularity:
+  enabled: true
+  fsl: profiles/containers/fsl.sif
+  mrtrix: profiles/containers/mrtrix_with_fsl.sif
+  ants: profiles/containers/ants.sif
+  synthstrip: profiles/containers/freesurfer.sif
+  freesurfer: profiles/containers/freesurfer.sif
+  synthmorph: profiles/containers/freesurfer_fsl_ants.sif
+  freesurfer_fsl_ants: profiles/containers/freesurfer_fsl_ants.sif
+  bash_python: profiles/containers/bash_python.sif
+  mrtrix_ants: profiles/containers/mrtrix_with_ants.sif
+  env_file_setter: workflow/scripts/export_vars.sh
+  # FreeSurfer licence file, needed by the FreeSurfer back end (registration method fs).
+  fs_license: /data/study/reference/freesurfer_license.txt

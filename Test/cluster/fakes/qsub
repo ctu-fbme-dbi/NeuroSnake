@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Fake qsub: logs its argv and prints a PBS job id. FAKE_SCHED_LOG is required.
+set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/fake_common.sh"
+fake_log_argv qsub "$@"
+printf '%s\n' "$PWD" >>"${FAKE_SCHED_LOG}.cwd"
+counter="${FAKE_SCHED_LOG}.counter"
+n=1000
+if [[ -f "$counter" ]]; then
+    n="$(<"$counter")"
+fi
+n=$((n + 1))
+printf '%s\n' "$n" >"$counter"
+printf '%s.fake-server\n' "$n"

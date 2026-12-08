@@ -1,0 +1,10 @@
+# HCP Young Adult official minimally preprocessed diffusion input.
+dwi_preprocessing:
+  phase_pair: [LR, RL]
+  hcp_pipeline: HCP_1200
+  total_readout_time: null
+multishell: true
+input_data:
+  processing_level: hcp_preprocessed
+  hcp_preprocessed:
+    reuse_bedpostx: false

@@ -1,0 +1,30 @@
+# Example for run_overlap.py. Copy it, change the paths, then run:
+#
+#   cd workflow/analyzes
+#   python run_overlap.py --config /data/study/overlap.yaml --dry-run
+#
+# Both masks of a comparison must be in the same space. Resampling a mask onto
+# another grid does not register it, so a grid mismatch is an error by default
+# (see docs/analysis.md for the explicit override).
+
+output_csv: "results/overlap_metrics.csv"
+
+# Values above the threshold are foreground.
+threshold: 0.5
+
+# Every sub-directory of base_dir that matches the pattern is one subject.
+# In the templates, {subject} is its full path and {subject_id} its name.
+subjects:
+  base_dir: "/data/study/output"
+  pattern: "sub-*"
+  # list: [sub-01, sub-02]   # overrides the pattern
+
+# file_a is the reference mask, file_b the mask under test. Wildcard values are a
+# list, or {glob: "/path/*.nii.gz", stem: true} to use the file names found.
+comparisons:
+  - name: "seed_ants_vs_fsl"
+    description: "Registered seed mask in DWI space: ANTs and FSL backends"
+    file_a: "{subject}/masks_dwi/seed_masks/seed_{hemisphere}_from_mni_in_DWI_ants_corrected.nii.gz"
+    file_b: "{subject}/masks_dwi/seed_masks/seed_{hemisphere}_from_mni_in_DWI_fsl_corrected.nii.gz"
+    wildcards:
+      hemisphere: ["left", "right"]

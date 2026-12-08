@@ -1,0 +1,547 @@
+# Frozen dry-run matrix base: the configuration the frozen inventory was
+# captured with. Paths are neutral; every scenario overrides them.
+input_path: "/data/study/input"
+output_path: "/data/study/output/run-01"
+oasis_brain_masks_ants: "/data/OasisBrainMasks"
+fsl_templates: "/data/FSL_standards"
+runtime:
+  mode: local
+  # ── Mark-done mode (Snakemake --touch) ───────────────────────────────────
+  # When enabled, the next run ONLY re-stamps existing outputs as up-to-date
+  # instead of computing. Use after copying precomputed outputs to a new grid
+  # where file timestamps look stale and trigger needless re-runs.
+  # Safe: never creates missing files, never erases content — only updates mtimes.
+  # mark_done: true
+  # mark_done_until: bedpostx_gpu   # optional: touch only up to & incl. this rule
+  # Resume into output_path from a separate prior output tree, reconcile mtimes,
+  # and execute only missing work in one launcher invocation:
+  # seed_output_dir: "/data/study/output/previous_run"
+  # touch_then_run: true
+
+input_layout:
+  mode: custom  # options: custom | bids
+  custom:
+    subject_dir: "{subject}/base"
+    ap_stem: "AP"
+    pa_stem: "PA"
+    lr_stem: "LR"
+    rl_stem: "RL"
+    t1_stem: "T1"
+  bids:
+    session: ""  # optional (e.g. "ses-01" or "01")
+    database_path: ""  # optional persistent PyBIDS index
+    validate: true
+    # Add acquisition/run/reconstruction/echo/part filters whenever direction
+    # alone is not unique. Ambiguity is an error; filesystem order is never used.
+    ap: { direction: AP }
+    pa: { direction: PA }
+    lr: { direction: LR }
+    rl: { direction: RL }
+    t1: {}
+
+dwi_preprocessing:
+  phase_pair: [AP, PA]  # options: [AP, PA], [PA, AP], [LR, RL], [RL, LR]
+  rpe_mode: all         # options: all | split
+  # Used when AP/PA/LR/RL JSON sidecars are missing or lack TotalReadoutTime.
+  # Explicit value wins; otherwise hcp_pipeline HCP_1200 resolves to 0.05148.
+  total_readout_time:
+  hcp_pipeline: HCP_1200  # options: "" | HCP_1200
+
+output_layout:
+  mode: custom  # options: custom | bids_derivatives | both
+  bids_derivatives:
+    name: "neurosnake"
+    desc: "preproc"
+    dataset_name: "NeuroSnake derivatives"
+    root: ""  # optional; when empty uses {output_path}/derivatives/{name}
+    session: ""  # optional override (defaults to input_layout.bids.session)
+    prefer_debiased_t1: false
+
+# Mandatory subject-level JSON + HTML QC. Dataset-sensitive thresholds remain
+# unset in the general research policy until validated for a cohort/use case.
+quality_control:
+  policy: general_research_v1
+  affine_tolerance_mm: 0.001
+  probability_tolerance: 1.0e-6
+  probability_sum_tolerance: 1.0e-4
+  thresholds: {}
+
+pipeline_settings:
+  subjects:
+    - merged
+  compartments:
+    - thalamus
+  hemispheres:
+    - left
+    - right
+  # T1 brain-extraction backend for generating T1_BE_* products used downstream.
+  # options: "ants" | "synthstrip" | "fsl"
+  t1_brain_extraction: "ants"
+  # Optional extra args for T1 or diffusion-space SynthStrip extraction.
+  synthstrip_opts: ""
+  # Scalar fsl|ants|synthstrip applies one provider everywhere. The mapping
+  # below preserves the historical mixed-provider behavior.
+  dwi_brain_mask:
+    bedpostx: ants
+    fsl_tractography: fsl
+    quant: fsl
+  # Optional validation inputs (relative to {output_path}/{subject}, without .nii.gz)
+  synthstrip_validation_relpaths:
+    - masks/T1
+    - masks/mean_b0
+
+  # Registration method selection
+  # ==============================
+  # Choose which brain extraction method FSL registration should use:
+  #   - "fsl": Use FSL BET for brain extraction (pure FSL pipeline)
+  #   - "ants": Use ANTS brain extraction (hybrid FSL+ANTS pipeline)
+  #
+  # Recommendation: Use "fsl" for better FSL registration quality
+  fsl_brain_extraction: "ants"  # Options: "fsl" or "ants"
+  
+# Non-tractography stages. Grouped entries take a per-algorithm list
+# (ants | fsl | fs) — comment/uncomment individual algs in place.
+enabled_stages:
+  - preprocess
+  # --- Mask registration (MNI seed + L/R targets into DWI) ---
+  - seed_mni2dwi:
+      - ants
+      # - fsl
+      # - fs
+  - target_left_to_DWI:
+      - ants
+      # - fsl
+      # - fs
+  - target_right_to_DWI:
+      - ants
+      # - fsl
+      # - fs
+  # --- Exclusion masks (per algorithm) ---
+  # - exclusion_masks_ants
+  # - exclusion_masks_fsl
+  # - exclusion_masks_fs
+  # --- Midline exclusion source (or drive it via the midline_exclusion: block) ---
+  - create_midline_mask_fsl
+  # - create_midline_mask_mrtrix
+  # --- Fibre orientations / FOD / 5TT (auto-pulled by tractography; list to build standalone) ---
+  - bedpostx_gpu
+  # - bedpostx_cpu
+  # - multishell_fod_mrtrix
+  # - singleshell_fod_mrtrix
+  # - 5tt_mrtrix
+  # --- Diffusion tensor fitting (FA/MD/AD/RD/L1-L3/V1/tensor per backend, ---
+  # --- into dti/<backend>/; auto-pulled by compartment_quant microstructure, ---
+  # --- list here to build standalone without tractography) ---
+  # - tensor_fit:
+  #     - mrtrix   # dwi2tensor + tensor2metric
+  #     - fsl      # dtifit
+  # - t1_brain_ants
+  # - synthstrip_validation
+  # --- Legacy tractography: used only when WTA_tractography is absent. Prefer WTA. ---
+  - tractography_composite_target_fsl
+  - composite_post_tract_fsl
+  # - tractography_single_target_fsl
+  # - single_target_post_tract_fsl
+  # - tractography_composite_target_mrtrix
+  # - tractography_single_target_mrtrix
+singularity:
+  enabled: True
+  fsl: "/opt/NeuroSnake/profiles/containers/fsl.sif"
+  mrtrix: "/opt/NeuroSnake/profiles/containers/mrtrix_with_fsl.sif"
+  ants: "/opt/NeuroSnake/profiles/containers/ants.sif"
+  # FreeSurfer 8.x includes mri_synthstrip. A standalone SynthStrip SIF/URI is
+  # also accepted here when the smaller image is preferred.
+  synthstrip: "/opt/NeuroSnake/profiles/containers/freesurfer.sif"
+  freesurfer: "/opt/NeuroSnake/profiles/containers/freesurfer.sif"
+  synthmorph: "/opt/NeuroSnake/profiles/containers/synthmorph_latest.sif"
+  freesurfer_fsl_ants: "/opt/NeuroSnake/profiles/containers/freesurfer_fsl_ants.sif"
+  bash_python: "/opt/NeuroSnake/profiles/containers/bash_python.sif"
+  mrtrix_ants: "/opt/NeuroSnake/profiles/containers/mrtrix_with_ants.sif"
+  env_file_setter: "/opt/NeuroSnake/workflow/scripts/export_vars.sh"
+  # FreeSurfer license file (host path). Required when any 'fs' mask/registration
+  # approach is enabled (seed/target/exclusion *_fs, WTA mask_algs incl. fs, or
+  # mask_registration_fs.t1_to_dwi_backend: fs). The launcher binds it into every
+  # container as /opt/fs_license.txt and sets FS_LICENSE. Leave empty to disable;
+  # the launcher will then refuse to start if an fs approach is enabled.
+  fs_license: ""
+  # freesurfer: "/opt/containers/freesurfer_7.3.2.sif"
+  # combined: "/opt/containers/combined.sif"
+threads: 15  # Legacy global threads setting (deprecated, use resources section below)
+random_seed: 42 # Indexy connectivity
+multishell: True # For specific rules
+
+# Diffusion tensor fitting (the `tensor_fit` stage; also pulled in by the
+# compartment_quant microstructure feature).
+# max_bval caps which shells the tensor is fitted to. The tensor model assumes
+# mono-exponential decay and only holds at low b, so high-b shells are excluded
+# by default: including them biases MD and makes dtifit and dwi2tensor disagree.
+# b=0 volumes are always kept. Set to null to reproduce the legacy all-shell fit — a
+# research/back-compat override, not a recommended setting.
+tensor_fit:
+  max_bval: 1000
+
+# Unified tractography selector (optional).
+# When enabled, this becomes the source-of-truth for tractography combos and
+# legacy tractography entries in enabled_stages are ignored.
+# WTA_tractography:
+#   engines:
+#     fsl:
+#       enabled: true
+#       mask_algs: [ants, fsl, fs]
+#       target_types: [single, composite]
+#       modes: [competitive, independent]
+#     mrtrix:
+#       enabled: true
+#       mask_algs: [ants, fsl, fs]
+#       target_types: [single, composite]
+#       modes: [competitive, independent]
+
+probtrackx_fsl:
+  mode: "competitive"  # options: competitive | independent
+  mask_alg: "ants"     # options: ants | fsl | fs
+  post:
+    wta_min_ratio: 0.05
+    wta_eq_tolerance: 1.0e-12
+    single_map_max_fraction: 0.05
+
+mask_registration_fs:
+  model: "affine"              # options: rigid | affine | deform | joint
+  t1_to_dwi_backend: "fsl"     # options: fs | fsl | ants
+  t1_to_dwi_fs_mode: "rigid"   # options: rigid | affine
+mrtrix_tractography:
+  mode: "competitive"  # options: competitive | independent
+  wta_min_ratio: 0.05
+  wta_eq_tolerance: 1.0e-12  # absolute density equality tolerance; ties are unassigned
+
+# Resource profiles
+# Define resource profiles for different task types
+# Adjust these values based on your computing environment
+resources:
+  # Default resource profile for rules without specific requirements
+  default:
+    threads: 8
+    mem_mb: 8000
+    runtime: 60  # minutes
+
+  # Light-weight tasks (file conversions, simple operations)
+  light:
+    threads: 4
+    mem_mb: 4000
+    runtime: 30
+
+  # Medium-intensity tasks (preprocessing, denoising)
+  medium:
+    threads: 12
+    mem_mb: 16000
+    runtime: 120
+
+  # Heavy computational tasks (registration, FOD estimation)
+  heavy:
+    threads: 20
+    mem_mb: 32000
+    runtime: 360
+
+  # GPU-accelerated tasks
+  gpu:
+    threads: 15
+    mem_mb: 24000
+    runtime: 480
+    gpu: 1
+
+  # Concurrent Job Limits
+  # =====================
+  # Limit how many jobs of each type can run simultaneously
+  # Use these with: snakemake --resources gpu_slots=1 heavy_slots=4
+  limits:
+    # GPU job limits (eddy, bedpostx, probtrackx)
+    gpu_slots: 1          # One GPU-heavy rule per allocated GPU
+
+    # Heavy computation limits (registration, FOD)
+    heavy_slots: 4        # Max 4 heavy jobs at once (fnirt, ants registration)
+
+    # Medium task limits
+    medium_slots: 8       # Max 8 medium jobs at once
+
+    # Light task limits (usually no limit needed)
+    light_slots: 999      # Effectively unlimited
+
+  # Rule-specific resource configurations
+  # Override these for fine-tuned control per rule
+  rules:
+    # === SEMANTIC ARTIFACT VALIDATION ===
+    validate_mrtrix_ct_independent: &validate_mrtrix_artifact
+      threads: 1
+      mem_mb: 1000
+      runtime: 10
+    validate_mrtrix_ct_competitive: *validate_mrtrix_artifact
+    validate_mrtrix_st_independent: *validate_mrtrix_artifact
+    validate_mrtrix_st_competitive: *validate_mrtrix_artifact
+    validate_probtrackx_ct_independent: &validate_probtrackx_artifact
+      threads: 1
+      mem_mb: 4000
+      runtime: 15
+    validate_probtrackx_ct_competitive: *validate_probtrackx_artifact
+    validate_probtrackx_st_independent: *validate_probtrackx_artifact
+    validate_probtrackx_st_competitive: *validate_probtrackx_artifact
+
+    # === PREPROCESSING RULES ===
+    conversion_mri3:
+      threads: 4
+      mem_mb: 8000
+      runtime: 30
+
+    denoise_mri3:
+      threads: 12
+      mem_mb: 16000
+      runtime: 120
+
+    degibbs_mri3:
+      threads: 8
+      mem_mb: 12000
+      runtime: 60
+
+    prepare_B0s_mri3:
+      threads: 8
+      mem_mb: 16000
+      runtime: 90
+
+    b0_brain_mask_fsl:
+      threads: 4
+      mem_mb: 8000
+      runtime: 30
+
+    b0_brain_mask_synthstrip:
+      threads: 4
+      mem_mb: 8000
+      runtime: 30
+
+    bias_correction_mri3:
+      threads: 12
+      mem_mb: 16000
+      runtime: 180
+
+    mask_preparation_mri3:
+      threads: 6
+      mem_mb: 8000
+      runtime: 45
+
+    bias_correction_to_nifti:
+      threads: 4
+      mem_mb: 6000
+      runtime: 20
+
+    # === MULTISHELL PREPROCESSING ===
+    eddy_and_topup_multishell:
+      threads: 15
+      mem_mb: 24000
+      runtime: 480
+      gpu: 1
+
+    # === FSL MASKS PROCESSING ===
+    fnirt_mni_to_t1:
+      threads: 20
+      mem_mb: 32000
+      runtime: 360
+
+    flirt_rigid_t1_2dwi:
+      threads: 15
+      mem_mb: 16000
+      runtime: 120
+
+    flirt_affine_t1_2dwi:
+      threads: 20
+      mem_mb: 16000
+      runtime: 120
+
+    remove_ventricular_atrophy_fsl:
+      threads: 15
+      mem_mb: 20000
+      runtime: 240
+
+    convertwarp_fsl:
+      threads: 4
+      mem_mb: 8000
+      runtime: 30
+
+    # === FS MASKS PROCESSING (SYNTHMORPH/FREESURFER) ===
+    mni_to_t1_synthmorph_fs:
+      threads: 12
+      mem_mb: 16000
+      runtime: 120
+
+    t1_to_dwi_synthmorph_fs:
+      threads: 12
+      mem_mb: 16000
+      runtime: 120
+
+    # === ANTS MASKS PROCESSING ===
+    mni_to_t1_ants:
+      threads: 20
+      mem_mb: 32000
+      runtime: 480
+
+    rigid_t1_2dwi_ants:
+      threads: 20
+      mem_mb: 24000
+      runtime: 240
+
+    remove_ventricular_atrophy_ants:
+      threads: 10
+      mem_mb: 20000
+      runtime: 300
+
+    vent_atrophy_T12DWI_ants_threshold:
+      threads: 1
+      mem_mb: 2000
+      runtime: 10
+
+    seed_mni2dwi_ants:
+      threads: 6
+      mem_mb: 8000
+      runtime: 60
+
+    target_to_DWI_ants:
+      threads: 6
+      mem_mb: 8000
+      runtime: 60
+
+    exclusion_to_DWI_ants:
+      threads: 6
+      mem_mb: 8000
+      runtime: 60
+
+    # === BEDPOSTX ===
+    bedpostx_gpu_fsl:
+      threads: 15
+      mem_mb: 24000
+      runtime: 720
+      gpu: 1
+
+    bedpostx_cpu_fsl:
+      threads: 15
+      mem_mb: 20000
+      runtime: 1440
+
+    # === FOD ESTIMATION (MRTRIX) ===
+    response_estimation_multishell:
+      threads: 12
+      mem_mb: 16000
+      runtime: 120
+
+    fod_estimation_multishell:
+      threads: 16
+      mem_mb: 20000
+      runtime: 240
+
+    generate_5tt:
+      threads: 12
+      mem_mb: 16000
+      runtime: 180
+
+    response_estimation_singleshell:
+      threads: 12
+      mem_mb: 16000
+      runtime: 120
+
+    fod_estimation_singleshell:
+      threads: 16
+      mem_mb: 20000
+      runtime: 240
+
+    # === TRACTOGRAPHY ===
+    probtrackx2_gpu:
+      threads: 15
+      mem_mb: 24000
+      runtime: 720
+      gpu: 1
+
+    probtrackx2_cpu:
+      threads: 15
+      mem_mb: 20000
+      runtime: 1440
+
+    tckgen_mrtrix:
+      threads: 16
+      mem_mb: 20000
+      runtime: 480
+
+    # MRtrix composite-target pipeline (prob_t_fsl_ct.smk in mrtrix/)
+    # tckgen_composite_mrtrix reuses the tckgen_mrtrix profile above.
+    # The per-target steps (tckedit, tckmap, WTA) use the default profile.
+
+    # === TRACKING POST-PROCESSING ===
+    connectivity_matrix:
+      threads: 8
+      mem_mb: 12000
+      runtime: 120
+
+    tractometry:
+      threads: 8
+      mem_mb: 12000
+      runtime: 120
+masks:
+# maybe add relative paths for future processing 
+  path: "/data/Masks"
+  left:
+    seed_mask:
+      name: thalamus
+      path: "thalamic_new/seeds/L_thalamus_seed.nii.gz"
+    target_mask_dir:
+      thalamus:        
+        path: "thalamic_new/targets/left"      
+  right:
+    seed_mask:
+      name: thalamus
+      path: "thalamic_new/seeds/R_thalamus_seed.nii.gz"
+    target_mask_dir:
+      thalamus:        
+        path: "thalamic_new/targets/right"      
+  exclusion_mask_dir:
+    path: /data/Masks/Avoid_masks
+tckgen:
+  # Shared fallback for active single-target and composite-target MRtrix rules.
+  # Explicit-weighting profiles use p3_native_union_stop and an explicit top-level
+  # connectivity_weighting. This standalone legacy example intentionally keeps
+  # ACT/SIFT2 behavior and the historical output identity.
+  profile: legacy_act
+  spv: 5000           # seeds per voxel for -seed_random_per_voxel
+  algorithm: iFOD2    # tractography algorithm (iFOD2 | SD_STREAM | …)
+
+  # ── Composite-target mode (prob_t_mrtrix_ct.smk) ─────────────────────────
+  # Parameters for the single tckgen run (seed → composite target).
+  # All keys are optional; these values are the maintained thalamus defaults.
+  select: 50000       # streamlines to select per hemisphere
+  seeds: 5000000      # total seed attempts
+  step: 1.0           # step size (mm)
+  angle: 45           # maximum turning angle (degrees)
+  minlength: 10       # minimum streamline length (mm)
+  maxlength: 200      # maximum streamline length (mm)
+  cutoff: 0.05        # FOD amplitude threshold
+  backtrack: true     # ACT backtracking (-backtrack flag)
+  crop_at_gmwmi: true # crop streamlines at GM-WM interface
+  ends_only: true     # tckmap uses -ends_only (thalamic endpoint density)
+
+# Midline exclusion mask creation (mask_creation.smk)
+# =====================================================
+# Controls the width of the sagittal midline exclusion strip generated by
+# create_midline_mask_fsl / create_midline_mask_mrtrix.
+# The mask covers [midline - half_width_voxels, midline + half_width_voxels) in
+# voxel x-coordinates of the MNI152_T1_1mm.nii.gz template (1 voxel = 1 mm).
+ # voxels on each side of x=0 (total strip = 2 × this value)
+
+# Midline exclusion mask source selection
+# =======================================
+# source:
+#   - auto:        prefer generated mask when create_midline_mask_* is enabled; otherwise fallback
+#   - existing:    use {name}.nii.gz from exclusion directory or explicit path, then register to DWI
+#   - generated:   create mask in-workflow (fsl/mrtrix), then register to DWI
+#   - supplied_dwi:use a ready DWI-space mask directly for MRtrix midline exclude conversion
+midline_exclusion:
+  source: auto
+  generated_with: fsl
+  name: midline_plane.MNI
+  path: null
+  include_other_exclusions: false
+
+midline_mask:
+  half_width_voxels: 2

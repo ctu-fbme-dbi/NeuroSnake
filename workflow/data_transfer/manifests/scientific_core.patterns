@@ -1,0 +1,82 @@
+# Publication-oriented compact download set.
+#
+# Paths are relative to one remote NeuroSnake run root. Bash glob syntax is used;
+# * also spans directory separators during matching. Prefix a pattern with ! to
+# exclude it. This profile intentionally omits DWI volumes, FODs, bedpostX
+# samples, FreeSurfer subject trees, and full tractograms.
+
+# Run-level reproducibility and execution records.
+config.effective.*.yaml
+logs/**
+
+# Compact thalamic validation archive, checksum manifest, and completion flag.
+output/*/validation/thalamic_nuclei/reduced_bundle/**
+
+# Striosome/matrix final WTA, ratios, raw compartment maps, manifests, and QC.
+output/*/fsl_tract/tractography_ct_*_results/*compartments_indexed_voxels*.nii.gz
+output/*/fsl_tract/tractography_ct_*_results/*_raw.nii.gz
+output/*/fsl_tract/tractography_ct_*_results/*_ratio.nii.gz
+output/*/fsl_tract/tractography_ct_*_results/*_voxels.nii.gz
+output/*/fsl_tract/tractography_ct_*_results/compartment_voxels_manifest*.tsv
+output/*/fsl_tract/tractography_ct_*_results/compartment_ratio_qc.tsv
+# Weighted FSL result bundles remain independently verifiable after transfer:
+# retain the seal, producer receipt(s), and one raw-derivation receipt per
+# compartment alongside the result maps above.
+output/*/fsl_tract/tractography_ct_*_weight-*_results/fsl_compartment_bundle.json
+output/*/fsl_tract/tractography_ct_*_weight-*_results/fsl_probtrackx_receipt*.json
+output/*/fsl_tract/tractography_ct_*_weight-*_results/*_raw_derivation.json
+output/*/mrtrix_tract_ct/*_results/*compartments_indexed_voxels*.mif
+output/*/mrtrix_tract_ct/*_results/*_raw.mif
+output/*/mrtrix_tract_ct/*_results/*_ratio.mif
+output/*/mrtrix_tract_ct/*_results/*_voxels.mif
+output/*/mrtrix_tract_ct/*_results/density_total.mif
+output/*/mrtrix_tract_ct/*_results/dominant_ratio.mif
+output/*/mrtrix_tract_ct/*_results/compartment_voxels_manifest*.tsv
+output/*/mrtrix_tract_ct/*_results/compartment_ratio_qc.tsv
+output/*/mrtrix_tract_ct/*_weight-*_results/p3_bundle_seal.json
+
+# Explicit unit/path-length P3 source bundles are compact and let weighted v3
+# artifacts retain their declared source evidence for both ST and CT layouts.
+output/*/mrtrix_tract_st/*_weight-*/p3_postanalysis/**
+output/*/mrtrix_tract_ct/*_weight-*/p3_postanalysis/**
+output/*/mrtrix_tract_st/*_weight-*/p3_bundle_seal.json
+output/*/mrtrix_tract_ct/*_weight-*/p3_bundle_seal.json
+output/*/mrtrix_tract_st/*_weight-*/p3_*attestation.json
+output/*/mrtrix_tract_ct/*_weight-*/p3_*attestation.json
+output/*/mrtrix_tract_st/*_weight-*/native-*-violations.tck
+output/*/mrtrix_tract_ct/*_weight-*/native-*-violations.tck
+output/*/mrtrix_tract_st/*_weight-*/native-*-violations.tckinfo.txt
+output/*/mrtrix_tract_ct/*_weight-*/native-*-violations.tckinfo.txt
+
+# Legacy SIFT2-weighted endpoint maps remain transferable for historical v2
+# analyses. They are not relabelled as unit- or path-length-weighted evidence.
+output/*/mrtrix_tract_ct/*/density_*_seeded.mif
+
+# High-confidence equal-volume masks, selection details, and microstructure.
+output/*/fsl_tract/tractography_ct_*_equalvol/**
+output/*/mrtrix_tract_ct/*_equalvol/**
+output/*/reverse_quant/*_connectivity.tsv
+# Tensor maps live under dti/<backend>/ (fsl and/or mrtrix); all nine per
+# backend are small relative to the omitted tractograms.
+output/*/dti/**
+
+# Compact anatomical/QC underlays and registered masks for retrospective QC.
+output/*/masks/mean_b0.nii.gz
+output/*/masks/mean_b0_brain_mask_fsl.nii.gz
+output/*/masks_dwi/seed_masks/**
+output/*/masks_dwi/target_masks/**
+output/*/masks_dwi/exclude_masks/**
+
+# Small MRtrix run summaries. Full .tck files and weight vectors stay remote.
+output/*/mrtrix_tract_ct/*/*_all_stats.txt
+output/*/mrtrix_tract_ct/*/sift2_mu.txt
+output/*/mrtrix_tract_ct/*_results/ct_target_compartment_map.tsv
+
+# Useful preprocessing/motion QC tables and text records, without DWI images.
+output/*/eddy/*.json
+output/*/eddy/*.txt
+output/*/eddy/*.tsv
+output/*/eddy/eddy_qc/**
+
+# Never copy Snakemake bookkeeping even if a broader pattern is added later.
+!**/.snakemake/**

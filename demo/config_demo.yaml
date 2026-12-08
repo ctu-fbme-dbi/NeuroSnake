@@ -1,0 +1,264 @@
+# NeuroSnake diagnostic demo: configuration for the synthetic phantom.
+#
+# bash demo/run_demo.sh fills the placeholders below and writes the result to
+# the run directory. Edit settings here, not paths:
+#   DEMO_DIR                phantom directory (inputs)
+#   DEMO_OUTPUT             pipeline output: <RUN_DIR>/output, fresh for each run
+#   CONTAINER_DIR           directory of <name>.sif images
+#   CONTAINER_RUNTIME       singularity or apptainer
+#   NEUROSNAKE_ROOT           this checkout
+#
+# The phantom has three seed zones per hemisphere, plus a pocket:
+#   S1, S2, S3  seed subregions. S2 is two-fibre tissue.
+#   pocket      enclosed by a shell in the exclusion mask. No tract reaches it.
+#   targets     A, B and C. Non-overlapping, with a designed winner per zone.
+#
+# Two engines run on the same preprocessing and masks in fast mode (ants):
+#   FSL CPU       bedpostx_cpu, then probtrackx2 (--os2t traversal, 5000 samples)
+#                 plus the additive --stop first-entry companion in run_demo.sh.
+#   MRtrix        single-shell CSD, then one untruncated tckgen per hemisphere.
+#                 Two readouts, traversal and two-arm first_entry, from that tractogram.
+# Full mode (config_demo_full.yaml) adds all three registration backends (ants,
+# fsl, fs/SynthMorph) and the MRtrix3 p3_native_union_stop composite engine.
+#
+# The data are synthetic. A pass checks the software, not anatomy.
+
+input_path: "DEMO_DIR/input"
+output_path: "DEMO_OUTPUT"
+
+# ANTs registration needs a standard-space template. The phantom ships one on
+# its own grid, so every transform stays close to identity and converges fast
+# while the registration stage is still genuinely exercised.
+oasis_brain_masks_ants: "DEMO_DIR/template"
+fsl_templates: "DEMO_DIR/template"
+
+runtime:
+  mode: local
+
+input_layout:
+  mode: custom
+  custom:
+    subject_dir: "{subject}/base"
+    ap_stem: "AP"
+    pa_stem: "PA"
+    lr_stem: "LR"
+    rl_stem: "RL"
+    t1_stem: "T1"
+
+# Raw-input provenance. source_uri must be non-empty: the recorder validates
+# every --source as NAME=VALUE and rejects an empty value, so leaving it unset
+# fails the very first rule.
+input_data:
+  processing_level: raw
+  raw:
+    source: "NeuroSnake synthetic demo phantom"
+    source_uri: "demo/make_phantom.py?seed=20260804"
+    coordinate_space: "synthetic_phantom_grid"
+
+dwi_preprocessing:
+  phase_pair: [AP, PA]
+
+# Four b0 volumes plus 60 directions at b=1500 are a single shell.
+multishell: False
+
+pipeline_settings:
+  subjects:
+    - demo
+  # One compartment per target: NeuroSnake competes targets across compartments,
+  # so a single compartment would sum target_a/b/c into one channel and leave
+  # nothing to parcellate.
+  compartments:
+    - target_a
+    - target_b
+    - target_c
+  hemispheres:
+    - left
+    - right
+  # The phantom's own brain mask (T1 and DWI share one grid and one brain).
+  # antsBrainExtraction.sh is template-driven and gave a different mask on this
+  # synthetic T1 from run to run, which moved the registered seed (docs/demo.md).
+  t1_brain_extraction: "provided"
+  t1_brain_mask: "DEMO_DIR/nodif_brain_mask.nii.gz"
+  # bedpostx and probtrackx use the same FSL BET b0 mask. The ANTs b0 extraction
+  # cuts off a corner of this phantom.
+  dwi_brain_mask:
+    bedpostx: fsl
+    fsl_tractography: fsl
+    quant: fsl
+  fsl_brain_extraction: "ants"
+
+enabled_stages:
+  - preprocess
+  - seed_mni2dwi:
+      - ants
+  - target_left_to_DWI:
+      - ants
+  - target_right_to_DWI:
+      - ants
+  - exclusion_masks_ants
+  # CPU BedpostX. Tractography consumes whichever BedpostX stage is enabled,
+  # so this is what makes the route GPU-free together with probtrackx_compute.
+  # BedpostX runs with its default fibre count (3), which covers the two fibres
+  # in S2. The pipeline does not expose nfibres.
+  - bedpostx_cpu
+
+# probtrackx2 on the CPU, not probtrackx2_gpu. No GPU slot is reserved, and the
+# probtrackx2_cpu resource block applies.
+probtrackx_compute: cpu
+
+# Unit weighting: ProbtrackX omits --pd and each target channel records unit
+# sample contributions.
+connectivity_weighting: unit
+
+# Seeds are fixed and recorded. MRtrix may still reorder draws across threads, so
+# a multithreaded rerun is semantically, not bitwise, the same.
+#   random_seed        FSL --rseed
+#   stochastic_control MRTRIX_RNG_SEED of the P3 route (full demo), derived from
+#                      master_seed. The traversal route does not read it: it uses
+#                      the fixed master seed in workflow/lib/neurosnake/p3_maps.py.
+random_seed: 42
+stochastic_control:
+  mode: regression
+  master_seed: 20260804
+  replicate_id: demo
+  scientific_run_id: neurosnake-demo-diagnostic
+
+WTA_tractography:
+  mrtrix_traversal:
+    enabled: true
+    mask_algs: [ants]
+    # 1000 starts per voxel. About 150 seed voxels per hemisphere give about
+    # 150k streamlines per hemisphere, which keeps tckgen and post-analysis to
+    # minutes on a laptop. FSL keeps its fixed 5000 samples.
+    starts_per_voxel: 1000
+    threads: 4
+    campaign: neurosnake-demo-diagnostic-v1
+  engines:
+    fsl:
+      enabled: true
+      mask_algs: [ants]
+      target_types: [single]
+      modes: [competitive]
+    mrtrix: false
+
+# The five-tissue-type image comes from the phantom generator, not from
+# `5ttgen fsl`: FSL FIRST cannot segment the synthetic T1. Only the full mode
+# builds 5TT (its MRtrix3 engine pulls the 5TT/GMWMI chain); the fast mode reads
+# nothing from this block.
+five_tt:
+  source: provided
+  path: "DEMO_DIR/5TT.nii.gz"
+
+# Write the target-level products, not only the legacy compartment bundle.
+connectivity_parcellation:
+  enabled: true
+  level: target
+  target_discovery:
+    source: mask_directory
+    extensions: [.nii.gz]
+    id_from: basename
+    ordering: sorted
+    hemisphere_suffix: auto
+    aliases: {}
+  normalization: within_voxel_sum
+  assignment:
+    method: argmax
+    minimum_total_connectivity: 0
+    minimum_dominant_probability: null
+    minimum_margin: null
+    tie_tolerance: 1.0e-7
+    tie_policy: unassigned
+
+probtrackx_fsl:
+  mode: "competitive"
+  mask_alg: "ants"
+  post:
+    wta_min_ratio: 0.05
+    wta_eq_tolerance: 1.0e-12
+    single_map_max_fraction: 0.05
+
+masks:
+  path: "DEMO_DIR/masks"
+  left:
+    seed_mask:
+      name: demo
+      path: "seeds/seed_left.nii.gz"
+    target_mask_dir:
+      target_a:
+        path: "targets/left/target_a"
+      target_b:
+        path: "targets/left/target_b"
+      target_c:
+        path: "targets/left/target_c"
+  right:
+    seed_mask:
+      name: demo
+      path: "seeds/seed_right.nii.gz"
+    target_mask_dir:
+      target_a:
+        path: "targets/right/target_a"
+      target_b:
+        path: "targets/right/target_b"
+      target_c:
+        path: "targets/right/target_c"
+  exclusion_mask_dir:
+    path: "DEMO_DIR/masks/avoid"
+
+# The phantom ships its own exclusion (midline plus the pocket shell) in
+# DWI-equivalent space, so no midline is generated here. It is picked up from
+# exclusion_mask_dir: include_other_exclusions must stay true, because
+# source: existing adds a mask only when it also has a path. Without it the
+# merged exclusion is empty, FSL silently runs with no avoid mask and MRtrix
+# tckgen refuses the empty -exclude image.
+midline_exclusion:
+  source: existing
+  name: exclusion_midline
+  include_other_exclusions: true
+
+singularity:
+  enabled: True
+  # Written from the auto-detected or CONTAINER_RUNTIME value.
+  runtime: CONTAINER_RUNTIME
+  fsl: "CONTAINER_DIR/fsl.sif"
+  # Preprocessing is MRtrix-based (mrconvert/dwidenoise/mrdegibbs), so the
+  # demo needs this image even though tractography here is FSL-only.
+  mrtrix: "CONTAINER_DIR/mrtrix_with_fsl.sif"
+  # dwibiascorrect needs MRtrix and ANTs (N4) in the same image.
+  mrtrix_ants: "CONTAINER_DIR/mrtrix_with_ants.sif"
+  ants: "CONTAINER_DIR/ants.sif"
+  bash_python: "CONTAINER_DIR/bash_python.sif"
+  env_file_setter: "NEUROSNAKE_ROOT/workflow/scripts/export_vars.sh"
+  fs_license: ""
+
+threads: 4
+
+# Laptop-scale resources. The phantom is 40x32x24, so these are generous.
+# mem_mb and runtime are scheduling hints only: run_demo.sh passes no
+# --resources mem_mb, so Snakemake does not enforce them. The real wall time of
+# each run is measured in timing.json.
+resources:
+  default:
+    threads: 2
+    mem_mb: 4000
+    runtime: 60
+  light:
+    threads: 1
+    mem_mb: 2000
+    runtime: 30
+  rules:
+    bedpostx_cpu_fsl:
+      threads: 4
+      mem_mb: 6000
+      runtime: 120
+    probtrackx2_cpu:
+      threads: 4
+      mem_mb: 6000
+      runtime: 120
+    traversal_cell_mrtrix_st:
+      threads: 4
+      mem_mb: 8000
+      runtime: 120
+    traversal_postanalysis_mrtrix_st:
+      threads: 2
+      mem_mb: 4000
+      runtime: 60

@@ -1,0 +1,4579 @@
+{
+  "$defs": {
+    "AssignmentSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "const": "argmax",
+          "default": "argmax",
+          "title": "Method",
+          "type": "string"
+        },
+        "minimum_dominant_probability": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minimum Dominant Probability"
+        },
+        "minimum_margin": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Minimum Margin"
+        },
+        "minimum_total_connectivity": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Minimum Total Connectivity",
+          "type": "number"
+        },
+        "tie_policy": {
+          "const": "unassigned",
+          "default": "unassigned",
+          "title": "Tie Policy",
+          "type": "string"
+        },
+        "tie_tolerance": {
+          "default": 1e-07,
+          "minimum": 0,
+          "title": "Tie Tolerance",
+          "type": "number"
+        }
+      },
+      "title": "AssignmentSettings",
+      "type": "object"
+    },
+    "AtroposCsfSelection": {
+      "additionalProperties": false,
+      "properties": {
+        "fail_min_class_voxels": {
+          "default": 32,
+          "exclusiveMinimum": 0,
+          "title": "Fail Min Class Voxels",
+          "type": "integer"
+        },
+        "fail_min_spatial_score_margin": {
+          "default": 0.02,
+          "minimum": 0,
+          "title": "Fail Min Spatial Score Margin",
+          "type": "number"
+        },
+        "fail_min_ventricle_voxels": {
+          "default": 8,
+          "exclusiveMinimum": 0,
+          "title": "Fail Min Ventricle Voxels",
+          "type": "integer"
+        },
+        "intensity_tie_fraction": {
+          "default": 0.03,
+          "minimum": 0,
+          "title": "Intensity Tie Fraction",
+          "type": "number"
+        },
+        "posterior_threshold": {
+          "default": 0.55,
+          "exclusiveMaximum": 1,
+          "exclusiveMinimum": 0,
+          "title": "Posterior Threshold",
+          "type": "number"
+        },
+        "warn_max_component_fraction": {
+          "default": 0.2,
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Warn Max Component Fraction",
+          "type": "number"
+        },
+        "warn_max_csf_fraction": {
+          "default": 0.5,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Warn Max Csf Fraction",
+          "type": "number"
+        },
+        "warn_min_csf_fraction": {
+          "default": 0.005,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Warn Min Csf Fraction",
+          "type": "number"
+        },
+        "warn_min_intensity_separation_fraction": {
+          "default": 0.05,
+          "minimum": 0,
+          "title": "Warn Min Intensity Separation Fraction",
+          "type": "number"
+        }
+      },
+      "title": "AtroposCsfSelection",
+      "type": "object"
+    },
+    "BidsDerivatives": {
+      "additionalProperties": false,
+      "properties": {
+        "dataset_name": {
+          "default": "NeuroSnake derivatives",
+          "title": "Dataset Name",
+          "type": "string"
+        },
+        "desc": {
+          "default": "preproc",
+          "title": "Desc",
+          "type": "string"
+        },
+        "name": {
+          "default": "neurosnake",
+          "title": "Name",
+          "type": "string"
+        },
+        "prefer_debiased_t1": {
+          "default": false,
+          "title": "Prefer Debiased T1",
+          "type": "boolean"
+        },
+        "root": {
+          "default": "",
+          "title": "Root",
+          "type": "string"
+        },
+        "session": {
+          "default": "",
+          "title": "Session",
+          "type": "string"
+        }
+      },
+      "title": "BidsDerivatives",
+      "type": "object"
+    },
+    "BidsEntityQuery": {
+      "additionalProperties": false,
+      "description": "Entity filters which must identify exactly one BIDS image.",
+      "properties": {
+        "acquisition": {
+          "default": "",
+          "title": "Acquisition",
+          "type": "string"
+        },
+        "direction": {
+          "default": "",
+          "title": "Direction",
+          "type": "string"
+        },
+        "echo": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Echo"
+        },
+        "part": {
+          "default": "",
+          "title": "Part",
+          "type": "string"
+        },
+        "reconstruction": {
+          "default": "",
+          "title": "Reconstruction",
+          "type": "string"
+        },
+        "run": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Run"
+        },
+        "session": {
+          "default": "",
+          "title": "Session",
+          "type": "string"
+        }
+      },
+      "title": "BidsEntityQuery",
+      "type": "object"
+    },
+    "BidsInputLayout": {
+      "additionalProperties": false,
+      "description": "Optional PyBIDS-backed input provider.\n\nDatatype and suffix are fixed by the requested role (DWI or T1w).  The\nremaining entities refine the query; glob patterns are deliberately not a\npublic input-selection mechanism.",
+      "properties": {
+        "ap": {
+          "$ref": "#/$defs/BidsEntityQuery"
+        },
+        "database_path": {
+          "default": "",
+          "title": "Database Path",
+          "type": "string"
+        },
+        "lr": {
+          "$ref": "#/$defs/BidsEntityQuery"
+        },
+        "pa": {
+          "$ref": "#/$defs/BidsEntityQuery"
+        },
+        "rl": {
+          "$ref": "#/$defs/BidsEntityQuery"
+        },
+        "session": {
+          "default": "",
+          "title": "Session",
+          "type": "string"
+        },
+        "t1": {
+          "$ref": "#/$defs/BidsEntityQuery"
+        },
+        "validate": {
+          "default": true,
+          "title": "Validate",
+          "type": "boolean"
+        }
+      },
+      "title": "BidsInputLayout",
+      "type": "object"
+    },
+    "ClassificationFeature": {
+      "additionalProperties": false,
+      "properties": {
+        "absolute_threshold": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Absolute Threshold"
+        },
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "engines": {
+          "items": {
+            "enum": [
+              "fsl",
+              "mrtrix"
+            ],
+            "type": "string"
+          },
+          "title": "Engines",
+          "type": "array"
+        },
+        "min_probability_floor": {
+          "default": 0.55,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Min Probability Floor",
+          "type": "number"
+        },
+        "sd_above_mean": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sd Above Mean"
+        },
+        "threshold_mode": {
+          "default": "absolute",
+          "enum": [
+            "absolute",
+            "sd"
+          ],
+          "title": "Threshold Mode",
+          "type": "string"
+        }
+      },
+      "title": "ClassificationFeature",
+      "type": "object"
+    },
+    "CompartmentQuant": {
+      "additionalProperties": false,
+      "properties": {
+        "classification": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ClassificationFeature"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "equal_volume_masks": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/EqualVolumeFeature"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "microstructure": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MicrostructureFeature"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "ratio_qc": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RatioQcFeature"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "reverse_tract": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReverseTractFeature"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "CompartmentQuant",
+      "type": "object"
+    },
+    "ConnectivityParcellation": {
+      "additionalProperties": false,
+      "properties": {
+        "assignment": {
+          "$ref": "#/$defs/AssignmentSettings"
+        },
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "level": {
+          "default": "target",
+          "enum": [
+            "target",
+            "compartment"
+          ],
+          "title": "Level",
+          "type": "string"
+        },
+        "normalization": {
+          "const": "within_voxel_sum",
+          "default": "within_voxel_sum",
+          "title": "Normalization",
+          "type": "string"
+        },
+        "target_discovery": {
+          "$ref": "#/$defs/TargetDiscovery"
+        }
+      },
+      "title": "ConnectivityParcellation",
+      "type": "object"
+    },
+    "CustomInputLayout": {
+      "additionalProperties": false,
+      "properties": {
+        "ap_stem": {
+          "default": "AP",
+          "title": "Ap Stem",
+          "type": "string"
+        },
+        "lr_stem": {
+          "default": "LR",
+          "title": "Lr Stem",
+          "type": "string"
+        },
+        "pa_stem": {
+          "default": "PA",
+          "title": "Pa Stem",
+          "type": "string"
+        },
+        "rl_stem": {
+          "default": "RL",
+          "title": "Rl Stem",
+          "type": "string"
+        },
+        "subject_dir": {
+          "default": "{subject}/base",
+          "title": "Subject Dir",
+          "type": "string"
+        },
+        "t1_stem": {
+          "default": "T1",
+          "title": "T1 Stem",
+          "type": "string"
+        }
+      },
+      "title": "CustomInputLayout",
+      "type": "object"
+    },
+    "DwiBrainMaskMap": {
+      "additionalProperties": false,
+      "properties": {
+        "bedpostx": {
+          "anyOf": [
+            {
+              "enum": [
+                "fsl",
+                "ants",
+                "synthstrip"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Bedpostx"
+        },
+        "default": {
+          "anyOf": [
+            {
+              "enum": [
+                "fsl",
+                "ants",
+                "synthstrip"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Default"
+        },
+        "fsl_tractography": {
+          "anyOf": [
+            {
+              "enum": [
+                "fsl",
+                "ants",
+                "synthstrip"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fsl Tractography"
+        },
+        "quant": {
+          "anyOf": [
+            {
+              "enum": [
+                "fsl",
+                "ants",
+                "synthstrip"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Quant"
+        }
+      },
+      "title": "DwiBrainMaskMap",
+      "type": "object"
+    },
+    "DwiPreprocessing": {
+      "additionalProperties": false,
+      "properties": {
+        "eddy_gpu_slots": {
+          "default": 0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Eddy Gpu Slots",
+          "type": "integer"
+        },
+        "eddy_mem_mb": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Eddy Mem Mb"
+        },
+        "eddy_runtime_min": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Eddy Runtime Min"
+        },
+        "hcp_pipeline": {
+          "default": "",
+          "title": "Hcp Pipeline",
+          "type": "string"
+        },
+        "phase_pair": {
+          "default": [
+            "AP",
+            "PA"
+          ],
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "enum": [
+                "AP",
+                "PA",
+                "LR",
+                "RL"
+              ],
+              "type": "string"
+            },
+            {
+              "enum": [
+                "AP",
+                "PA",
+                "LR",
+                "RL"
+              ],
+              "type": "string"
+            }
+          ],
+          "title": "Phase Pair",
+          "type": "array"
+        },
+        "rpe_mode": {
+          "default": "all",
+          "enum": [
+            "all",
+            "split"
+          ],
+          "title": "Rpe Mode",
+          "type": "string"
+        },
+        "total_readout_time": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Total Readout Time"
+        }
+      },
+      "title": "DwiPreprocessing",
+      "type": "object"
+    },
+    "EqualVolume": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "const": "fixed",
+          "default": "fixed",
+          "title": "Mode",
+          "type": "string"
+        },
+        "target_voxels": {
+          "exclusiveMinimum": 0,
+          "title": "Target Voxels",
+          "type": "integer"
+        },
+        "tie_tolerance": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Tie Tolerance",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "target_voxels"
+      ],
+      "title": "EqualVolume",
+      "type": "object"
+    },
+    "EqualVolumeFeature": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "engines": {
+          "items": {
+            "enum": [
+              "fsl",
+              "mrtrix"
+            ],
+            "type": "string"
+          },
+          "title": "Engines",
+          "type": "array"
+        },
+        "min_probability_floor": {
+          "default": 0.55,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Min Probability Floor",
+          "type": "number"
+        },
+        "volume": {
+          "$ref": "#/$defs/EqualVolume"
+        }
+      },
+      "required": [
+        "volume"
+      ],
+      "title": "EqualVolumeFeature",
+      "type": "object"
+    },
+    "ExecutionScope": {
+      "additionalProperties": false,
+      "properties": {
+        "boundary": {
+          "default": "configured_outputs",
+          "enum": [
+            "configured_outputs",
+            "preprocessed_dwi",
+            "registered_masks",
+            "tractography_inputs",
+            "tractography_outputs",
+            "parcellation_outputs",
+            "evaluation_outputs"
+          ],
+          "title": "Boundary",
+          "type": "string"
+        },
+        "mode": {
+          "const": "boundary",
+          "default": "boundary",
+          "title": "Mode",
+          "type": "string"
+        }
+      },
+      "title": "ExecutionScope",
+      "type": "object"
+    },
+    "FiveTissueType": {
+      "additionalProperties": false,
+      "description": "Source of the five-tissue-type image ``fod/5TT_t1.mif`` in T1 space.\n\n``fsl`` (the behaviour when the block is absent) runs ``5ttgen fsl`` on the\ndebiased T1. ``provided`` converts an existing 5TT image on the input T1 grid\ninstead, for data where FSL FIRST cannot segment the subcortical structures.",
+      "properties": {
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Path"
+        },
+        "source": {
+          "default": "fsl",
+          "enum": [
+            "fsl",
+            "provided"
+          ],
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "title": "FiveTissueType",
+      "type": "object"
+    },
+    "HcpPreprocessedInput": {
+      "additionalProperties": false,
+      "properties": {
+        "bedpostx": {
+          "default": "hcp_bedpostx",
+          "title": "Bedpostx",
+          "type": "string"
+        },
+        "brain_mask": {
+          "default": "nodif_brain_mask.nii.gz",
+          "title": "Brain Mask",
+          "type": "string"
+        },
+        "bvals": {
+          "default": "bvals",
+          "title": "Bvals",
+          "type": "string"
+        },
+        "bvecs": {
+          "default": "bvecs",
+          "title": "Bvecs",
+          "type": "string"
+        },
+        "data": {
+          "default": "data.nii.gz",
+          "title": "Data",
+          "type": "string"
+        },
+        "manifest": {
+          "default": "import_manifest.json",
+          "title": "Manifest",
+          "type": "string"
+        },
+        "reuse_bedpostx": {
+          "default": false,
+          "title": "Reuse Bedpostx",
+          "type": "boolean"
+        },
+        "staged_dir": {
+          "default": "hcp_preprocessed",
+          "title": "Staged Dir",
+          "type": "string"
+        }
+      },
+      "title": "HcpPreprocessedInput",
+      "type": "object"
+    },
+    "HemisphereMasks": {
+      "additionalProperties": false,
+      "properties": {
+        "seed_mask": {
+          "$ref": "#/$defs/SeedMask"
+        },
+        "target_mask_dir": {
+          "additionalProperties": {
+            "$ref": "#/$defs/PathSpec"
+          },
+          "title": "Target Mask Dir",
+          "type": "object"
+        }
+      },
+      "required": [
+        "seed_mask",
+        "target_mask_dir"
+      ],
+      "title": "HemisphereMasks",
+      "type": "object"
+    },
+    "InputData": {
+      "additionalProperties": false,
+      "properties": {
+        "hcp_preprocessed": {
+          "$ref": "#/$defs/HcpPreprocessedInput"
+        },
+        "processing_level": {
+          "default": "raw",
+          "enum": [
+            "raw",
+            "hcp_preprocessed"
+          ],
+          "title": "Processing Level",
+          "type": "string"
+        },
+        "raw": {
+          "$ref": "#/$defs/RawInputProvenance"
+        }
+      },
+      "title": "InputData",
+      "type": "object"
+    },
+    "InputLayout": {
+      "additionalProperties": false,
+      "properties": {
+        "bids": {
+          "$ref": "#/$defs/BidsInputLayout"
+        },
+        "custom": {
+          "$ref": "#/$defs/CustomInputLayout"
+        },
+        "mode": {
+          "default": "custom",
+          "enum": [
+            "custom",
+            "bids"
+          ],
+          "title": "Mode",
+          "type": "string"
+        }
+      },
+      "title": "InputLayout",
+      "type": "object"
+    },
+    "MaskRegistrationFs": {
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "default": "affine",
+          "enum": [
+            "affine",
+            "rigid",
+            "deform",
+            "joint"
+          ],
+          "title": "Model",
+          "type": "string"
+        },
+        "t1_to_dwi_backend": {
+          "default": "fsl",
+          "enum": [
+            "fsl",
+            "fs",
+            "ants"
+          ],
+          "title": "T1 To Dwi Backend",
+          "type": "string"
+        },
+        "t1_to_dwi_fs_mode": {
+          "default": "rigid",
+          "enum": [
+            "rigid",
+            "affine"
+          ],
+          "title": "T1 To Dwi Fs Mode",
+          "type": "string"
+        }
+      },
+      "title": "MaskRegistrationFs",
+      "type": "object"
+    },
+    "Masks": {
+      "additionalProperties": false,
+      "properties": {
+        "exclusion_mask_dir": {
+          "$ref": "#/$defs/PathSpec"
+        },
+        "left": {
+          "$ref": "#/$defs/HemisphereMasks"
+        },
+        "path": {
+          "default": "",
+          "title": "Path",
+          "type": "string"
+        },
+        "right": {
+          "$ref": "#/$defs/HemisphereMasks"
+        }
+      },
+      "required": [
+        "left",
+        "right"
+      ],
+      "title": "Masks",
+      "type": "object"
+    },
+    "MicrostructureFeature": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "engines": {
+          "items": {
+            "enum": [
+              "fsl",
+              "mrtrix"
+            ],
+            "type": "string"
+          },
+          "title": "Engines",
+          "type": "array"
+        },
+        "tensor_backend": {
+          "default": "mrtrix",
+          "enum": [
+            "fsl",
+            "mrtrix"
+          ],
+          "title": "Tensor Backend",
+          "type": "string"
+        }
+      },
+      "title": "MicrostructureFeature",
+      "type": "object"
+    },
+    "MidlineExclusion": {
+      "additionalProperties": false,
+      "properties": {
+        "generated_with": {
+          "default": "fsl",
+          "enum": [
+            "fsl",
+            "mrtrix"
+          ],
+          "title": "Generated With",
+          "type": "string"
+        },
+        "include_other_exclusions": {
+          "default": true,
+          "title": "Include Other Exclusions",
+          "type": "boolean"
+        },
+        "name": {
+          "default": "midline_plane.MNI",
+          "title": "Name",
+          "type": "string"
+        },
+        "path": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Path"
+        },
+        "source": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "generated",
+            "existing",
+            "supplied_dwi"
+          ],
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "title": "MidlineExclusion",
+      "type": "object"
+    },
+    "MidlineMask": {
+      "additionalProperties": false,
+      "properties": {
+        "half_width_voxels": {
+          "default": 2,
+          "exclusiveMinimum": 0,
+          "title": "Half Width Voxels",
+          "type": "integer"
+        }
+      },
+      "title": "MidlineMask",
+      "type": "object"
+    },
+    "MrtrixTractography": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "default": "competitive",
+          "enum": [
+            "competitive",
+            "independent"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "wta_eq_tolerance": {
+          "default": 1e-12,
+          "minimum": 0,
+          "title": "Wta Eq Tolerance",
+          "type": "number"
+        },
+        "wta_min_ratio": {
+          "default": 0.05,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Wta Min Ratio",
+          "type": "number"
+        }
+      },
+      "title": "MrtrixTractography",
+      "type": "object"
+    },
+    "MrtrixTraversal": {
+      "additionalProperties": false,
+      "description": "Opt-in MRtrix traversal route; a sibling of ``engines``, not an engine.\n\nIt never uses or relaxes the frozen ``p3_native_union_stop`` checks.",
+      "properties": {
+        "campaign": {
+          "default": "neurosnake-mrtrix-traversal-v1",
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$",
+          "title": "Campaign",
+          "type": "string"
+        },
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "expected_mrtrix_commit": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{40}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Mrtrix Commit"
+        },
+        "mask_algs": {
+          "items": {
+            "enum": [
+              "ants",
+              "fsl",
+              "fs"
+            ],
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Mask Algs",
+          "type": "array"
+        },
+        "python": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Python"
+        },
+        "starts_per_voxel": {
+          "default": 5000,
+          "exclusiveMinimum": 0,
+          "title": "Starts Per Voxel",
+          "type": "integer"
+        },
+        "threads": {
+          "default": 4,
+          "exclusiveMinimum": 0,
+          "title": "Threads",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "mask_algs"
+      ],
+      "title": "MrtrixTraversal",
+      "type": "object"
+    },
+    "OutputLayout": {
+      "additionalProperties": false,
+      "properties": {
+        "bids_derivatives": {
+          "$ref": "#/$defs/BidsDerivatives"
+        },
+        "mode": {
+          "default": "custom",
+          "enum": [
+            "custom",
+            "bids_derivatives",
+            "both"
+          ],
+          "title": "Mode",
+          "type": "string"
+        }
+      },
+      "title": "OutputLayout",
+      "type": "object"
+    },
+    "PathSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "PathSpec",
+      "type": "object"
+    },
+    "PipelineSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "atropos_csf_selection": {
+          "$ref": "#/$defs/AtroposCsfSelection"
+        },
+        "compartments": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Compartments",
+          "type": "array"
+        },
+        "dwi_brain_mask": {
+          "anyOf": [
+            {
+              "enum": [
+                "fsl",
+                "ants",
+                "synthstrip"
+              ],
+              "type": "string"
+            },
+            {
+              "$ref": "#/$defs/DwiBrainMaskMap"
+            }
+          ],
+          "title": "Dwi Brain Mask"
+        },
+        "fsl_brain_extraction": {
+          "default": "fsl",
+          "enum": [
+            "ants",
+            "fsl"
+          ],
+          "title": "Fsl Brain Extraction",
+          "type": "string"
+        },
+        "hemispheres": {
+          "items": {
+            "enum": [
+              "left",
+              "right"
+            ],
+            "type": "string"
+          },
+          "title": "Hemispheres",
+          "type": "array"
+        },
+        "subjects": {
+          "anyOf": [
+            {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Subjects"
+        },
+        "synthstrip_opts": {
+          "default": "",
+          "title": "Synthstrip Opts",
+          "type": "string"
+        },
+        "synthstrip_validation_relpaths": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Synthstrip Validation Relpaths",
+          "type": "array"
+        },
+        "t1_brain_extraction": {
+          "default": "ants",
+          "enum": [
+            "ants",
+            "synthstrip",
+            "fsl",
+            "provided"
+          ],
+          "title": "T1 Brain Extraction",
+          "type": "string"
+        },
+        "t1_brain_mask": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "T1 Brain Mask"
+        }
+      },
+      "required": [
+        "compartments"
+      ],
+      "title": "PipelineSettings",
+      "type": "object"
+    },
+    "ProbtrackxFsl": {
+      "additionalProperties": false,
+      "properties": {
+        "hcp_pipeline": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Hcp Pipeline"
+        },
+        "mask_alg": {
+          "default": "ants",
+          "enum": [
+            "ants",
+            "fsl",
+            "fs"
+          ],
+          "title": "Mask Alg",
+          "type": "string"
+        },
+        "mode": {
+          "default": "competitive",
+          "enum": [
+            "competitive",
+            "independent"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "post": {
+          "$ref": "#/$defs/ProbtrackxPost"
+        }
+      },
+      "title": "ProbtrackxFsl",
+      "type": "object"
+    },
+    "ProbtrackxPost": {
+      "additionalProperties": false,
+      "properties": {
+        "single_map_max_fraction": {
+          "default": 0.05,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Single Map Max Fraction",
+          "type": "number"
+        },
+        "wta_eq_tolerance": {
+          "default": 1e-12,
+          "minimum": 0,
+          "title": "Wta Eq Tolerance",
+          "type": "number"
+        },
+        "wta_min_ratio": {
+          "default": 0.05,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Wta Min Ratio",
+          "type": "number"
+        }
+      },
+      "title": "ProbtrackxPost",
+      "type": "object"
+    },
+    "QcThresholdPair": {
+      "additionalProperties": false,
+      "description": "Optional policy thresholds for one measured QC quantity.",
+      "properties": {
+        "fail": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fail"
+        },
+        "warning": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Warning"
+        }
+      },
+      "title": "QcThresholdPair",
+      "type": "object"
+    },
+    "QualityControl": {
+      "additionalProperties": false,
+      "description": "Mandatory subject-level QC policy and numerical tolerances.",
+      "properties": {
+        "affine_tolerance_mm": {
+          "default": 0.001,
+          "exclusiveMinimum": 0,
+          "title": "Affine Tolerance Mm",
+          "type": "number"
+        },
+        "policy": {
+          "const": "general_research_v1",
+          "default": "general_research_v1",
+          "title": "Policy",
+          "type": "string"
+        },
+        "probability_sum_tolerance": {
+          "default": 0.0001,
+          "exclusiveMinimum": 0,
+          "title": "Probability Sum Tolerance",
+          "type": "number"
+        },
+        "probability_tolerance": {
+          "default": 1e-06,
+          "exclusiveMinimum": 0,
+          "title": "Probability Tolerance",
+          "type": "number"
+        },
+        "qform_quaternion_precision": {
+          "default": "error",
+          "enum": [
+            "error",
+            "accept"
+          ],
+          "title": "Qform Quaternion Precision",
+          "type": "string"
+        },
+        "stop_on_stage_fail": {
+          "default": false,
+          "title": "Stop On Stage Fail",
+          "type": "boolean"
+        },
+        "thresholds": {
+          "$ref": "#/$defs/QualityControlThresholds"
+        }
+      },
+      "title": "QualityControl",
+      "type": "object"
+    },
+    "QualityControlThresholds": {
+      "additionalProperties": false,
+      "description": "Dataset-sensitive thresholds; hard integrity checks are not configurable.",
+      "properties": {
+        "brain_mask_max_fraction": {
+          "$ref": "#/$defs/QcThresholdPair"
+        },
+        "brain_mask_min_fraction": {
+          "$ref": "#/$defs/QcThresholdPair"
+        },
+        "eddy_max_absolute_motion_mm": {
+          "$ref": "#/$defs/QcThresholdPair"
+        },
+        "eddy_max_outlier_slice_fraction": {
+          "$ref": "#/$defs/QcThresholdPair"
+        },
+        "eddy_max_relative_motion_mm": {
+          "$ref": "#/$defs/QcThresholdPair"
+        },
+        "five_tissue_max_sum_deviation": {
+          "$ref": "#/$defs/QcThresholdPair"
+        },
+        "probability_max_mean_entropy": {
+          "$ref": "#/$defs/QcThresholdPair"
+        },
+        "probability_min_assigned_fraction": {
+          "$ref": "#/$defs/QcThresholdPair"
+        },
+        "registered_mask_min_brain_overlap_fraction": {
+          "$ref": "#/$defs/QcThresholdPair"
+        },
+        "registration_min_nmi": {
+          "$ref": "#/$defs/QcThresholdPair"
+        },
+        "tractography_min_acceptance_fraction": {
+          "$ref": "#/$defs/QcThresholdPair"
+        },
+        "ventricle_correction_min_retained_seed_fraction": {
+          "$ref": "#/$defs/QcThresholdPair"
+        }
+      },
+      "title": "QualityControlThresholds",
+      "type": "object"
+    },
+    "RatioQcFeature": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "engines": {
+          "items": {
+            "enum": [
+              "fsl",
+              "mrtrix"
+            ],
+            "type": "string"
+          },
+          "title": "Engines",
+          "type": "array"
+        },
+        "matrix_fraction": {
+          "default": 0.85,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Matrix Fraction",
+          "type": "number"
+        },
+        "source": {
+          "default": "wta",
+          "enum": [
+            "wta",
+            "tail"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "striosome_fraction": {
+          "default": 0.15,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Striosome Fraction",
+          "type": "number"
+        },
+        "tolerance": {
+          "default": 0.1,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Tolerance",
+          "type": "number"
+        }
+      },
+      "title": "RatioQcFeature",
+      "type": "object"
+    },
+    "RawInputProvenance": {
+      "additionalProperties": false,
+      "properties": {
+        "coordinate_space": {
+          "default": "acquisition_native_DWI",
+          "title": "Coordinate Space",
+          "type": "string"
+        },
+        "gradient_deviation_modeling": {
+          "default": "not_recorded",
+          "title": "Gradient Deviation Modeling",
+          "type": "string"
+        },
+        "gradient_geometry_correction": {
+          "default": "not_recorded",
+          "title": "Gradient Geometry Correction",
+          "type": "string"
+        },
+        "source": {
+          "default": "raw diffusion input",
+          "title": "Source",
+          "type": "string"
+        },
+        "source_uri": {
+          "default": "",
+          "title": "Source Uri",
+          "type": "string"
+        }
+      },
+      "title": "RawInputProvenance",
+      "type": "object"
+    },
+    "ResourceLimits": {
+      "additionalProperties": false,
+      "properties": {
+        "gpu_slots": {
+          "default": 1,
+          "minimum": 0,
+          "title": "Gpu Slots",
+          "type": "integer"
+        },
+        "heavy_slots": {
+          "default": 4,
+          "minimum": 0,
+          "title": "Heavy Slots",
+          "type": "integer"
+        },
+        "light_slots": {
+          "default": 999,
+          "minimum": 0,
+          "title": "Light Slots",
+          "type": "integer"
+        },
+        "medium_slots": {
+          "default": 8,
+          "minimum": 0,
+          "title": "Medium Slots",
+          "type": "integer"
+        }
+      },
+      "title": "ResourceLimits",
+      "type": "object"
+    },
+    "ResourceSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "gpu": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gpu"
+        },
+        "mem_mb": {
+          "exclusiveMinimum": 0,
+          "title": "Mem Mb",
+          "type": "integer"
+        },
+        "runtime": {
+          "exclusiveMinimum": 0,
+          "title": "Runtime",
+          "type": "integer"
+        },
+        "threads": {
+          "exclusiveMinimum": 0,
+          "title": "Threads",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "threads",
+        "mem_mb",
+        "runtime"
+      ],
+      "title": "ResourceSpec",
+      "type": "object"
+    },
+    "Resources": {
+      "additionalProperties": false,
+      "properties": {
+        "default": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ResourceSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "gpu": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ResourceSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "heavy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ResourceSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "light": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ResourceSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "limits": {
+          "$ref": "#/$defs/ResourceLimits"
+        },
+        "medium": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ResourceSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "rules": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ResourceSpec"
+          },
+          "title": "Rules",
+          "type": "object"
+        }
+      },
+      "title": "Resources",
+      "type": "object"
+    },
+    "ReverseTractFeature": {
+      "additionalProperties": false,
+      "properties": {
+        "bait_subtract": {
+          "default": true,
+          "title": "Bait Subtract",
+          "type": "boolean"
+        },
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "engines": {
+          "items": {
+            "enum": [
+              "fsl",
+              "mrtrix"
+            ],
+            "type": "string"
+          },
+          "title": "Engines",
+          "type": "array"
+        }
+      },
+      "title": "ReverseTractFeature",
+      "type": "object"
+    },
+    "RuntimeSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "mark_done": {
+          "default": false,
+          "title": "Mark Done",
+          "type": "boolean"
+        },
+        "mark_done_until": {
+          "default": "",
+          "title": "Mark Done Until",
+          "type": "string"
+        },
+        "mode": {
+          "default": "local",
+          "enum": [
+            "local",
+            "cluster"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "seed_output_dir": {
+          "default": "",
+          "title": "Seed Output Dir",
+          "type": "string"
+        },
+        "touch_then_run": {
+          "default": false,
+          "title": "Touch Then Run",
+          "type": "boolean"
+        }
+      },
+      "title": "RuntimeSettings",
+      "type": "object"
+    },
+    "SeedMask": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "path": {
+          "title": "Path",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "name"
+      ],
+      "title": "SeedMask",
+      "type": "object"
+    },
+    "SingularitySettings": {
+      "additionalProperties": false,
+      "properties": {
+        "ants": {
+          "default": "",
+          "title": "Ants",
+          "type": "string"
+        },
+        "bash_python": {
+          "default": "",
+          "title": "Bash Python",
+          "type": "string"
+        },
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "env_file_setter": {
+          "default": "",
+          "title": "Env File Setter",
+          "type": "string"
+        },
+        "freesurfer": {
+          "default": "",
+          "title": "Freesurfer",
+          "type": "string"
+        },
+        "freesurfer_fsl_ants": {
+          "default": "",
+          "title": "Freesurfer Fsl Ants",
+          "type": "string"
+        },
+        "fs_license": {
+          "default": "",
+          "title": "Fs License",
+          "type": "string"
+        },
+        "fsl": {
+          "default": "",
+          "title": "Fsl",
+          "type": "string"
+        },
+        "mrtrix": {
+          "default": "",
+          "title": "Mrtrix",
+          "type": "string"
+        },
+        "mrtrix_ants": {
+          "default": "",
+          "title": "Mrtrix Ants",
+          "type": "string"
+        },
+        "runtime": {
+          "default": "singularity",
+          "enum": [
+            "singularity",
+            "apptainer"
+          ],
+          "title": "Runtime",
+          "type": "string"
+        },
+        "synthmorph": {
+          "default": "",
+          "title": "Synthmorph",
+          "type": "string"
+        },
+        "synthstrip": {
+          "default": "",
+          "title": "Synthstrip",
+          "type": "string"
+        }
+      },
+      "title": "SingularitySettings",
+      "type": "object"
+    },
+    "StochasticControl": {
+      "additionalProperties": false,
+      "properties": {
+        "master_seed": {
+          "anyOf": [
+            {
+              "maximum": 9223372036854775807,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Master Seed"
+        },
+        "mode": {
+          "default": "uncontrolled",
+          "enum": [
+            "uncontrolled",
+            "regression",
+            "scientific_ensemble"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "replicate_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Replicate Id"
+        },
+        "scientific_run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Scientific Run Id"
+        }
+      },
+      "title": "StochasticControl",
+      "type": "object"
+    },
+    "TargetDiscovery": {
+      "additionalProperties": false,
+      "properties": {
+        "aliases": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Aliases",
+          "type": "object"
+        },
+        "extensions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Extensions",
+          "type": "array"
+        },
+        "hemisphere_suffix": {
+          "const": "auto",
+          "default": "auto",
+          "title": "Hemisphere Suffix",
+          "type": "string"
+        },
+        "id_from": {
+          "const": "basename",
+          "default": "basename",
+          "title": "Id From",
+          "type": "string"
+        },
+        "ordering": {
+          "const": "sorted",
+          "default": "sorted",
+          "title": "Ordering",
+          "type": "string"
+        },
+        "source": {
+          "const": "mask_directory",
+          "default": "mask_directory",
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "title": "TargetDiscovery",
+      "type": "object"
+    },
+    "TckgenSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "algorithm": {
+          "default": "iFOD2",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "angle": {
+          "default": 45,
+          "exclusiveMinimum": 0,
+          "maximum": 180,
+          "title": "Angle",
+          "type": "number"
+        },
+        "backtrack": {
+          "default": false,
+          "title": "Backtrack",
+          "type": "boolean"
+        },
+        "crop_at_gmwmi": {
+          "default": false,
+          "title": "Crop At Gmwmi",
+          "type": "boolean"
+        },
+        "cutoff": {
+          "default": 0.06,
+          "minimum": 0,
+          "title": "Cutoff",
+          "type": "number"
+        },
+        "ends_only": {
+          "default": false,
+          "title": "Ends Only",
+          "type": "boolean"
+        },
+        "maxlength": {
+          "default": 250,
+          "exclusiveMinimum": 0,
+          "title": "Maxlength",
+          "type": "number"
+        },
+        "minlength": {
+          "default": 10,
+          "minimum": 0,
+          "title": "Minlength",
+          "type": "number"
+        },
+        "profile": {
+          "default": "legacy_act",
+          "enum": [
+            "legacy_act",
+            "p3_native_union_stop"
+          ],
+          "title": "Profile",
+          "type": "string"
+        },
+        "seeds": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Seeds"
+        },
+        "select": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Select"
+        },
+        "spv": {
+          "default": 3000,
+          "exclusiveMinimum": 0,
+          "title": "Spv",
+          "type": "integer"
+        },
+        "spv_composite": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Spv Composite"
+        },
+        "spv_single_target": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Spv Single Target"
+        },
+        "step": {
+          "default": 0.75,
+          "exclusiveMinimum": 0,
+          "title": "Step",
+          "type": "number"
+        },
+        "threads": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Threads"
+        }
+      },
+      "title": "TckgenSettings",
+      "type": "object"
+    },
+    "TensorFit": {
+      "additionalProperties": false,
+      "properties": {
+        "max_bval": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": 1000,
+          "title": "Max Bval"
+        }
+      },
+      "title": "TensorFit",
+      "type": "object"
+    },
+    "ThalamicConvergence": {
+      "additionalProperties": false,
+      "properties": {
+        "create_reduced_bundle": {
+          "default": true,
+          "title": "Create Reduced Bundle",
+          "type": "boolean"
+        },
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "engines": {
+          "items": {
+            "enum": [
+              "fsl",
+              "mrtrix"
+            ],
+            "type": "string"
+          },
+          "title": "Engines",
+          "type": "array"
+        },
+        "mapping_file": {
+          "default": "",
+          "title": "Mapping File",
+          "type": "string"
+        },
+        "minimum_nucleus_voxels": {
+          "default": 10,
+          "exclusiveMinimum": 0,
+          "title": "Minimum Nucleus Voxels",
+          "type": "integer"
+        },
+        "mode": {
+          "const": "competitive",
+          "default": "competitive",
+          "title": "Mode",
+          "type": "string"
+        },
+        "registration_backends": {
+          "items": {
+            "enum": [
+              "ants",
+              "fsl",
+              "fs"
+            ],
+            "type": "string"
+          },
+          "title": "Registration Backends",
+          "type": "array"
+        }
+      },
+      "title": "ThalamicConvergence",
+      "type": "object"
+    },
+    "ThalamicNucleiReference": {
+      "additionalProperties": false,
+      "properties": {
+        "atlas_version": {
+          "default": "v13",
+          "title": "Atlas Version",
+          "type": "string"
+        },
+        "comparison_space": {
+          "const": "t1",
+          "default": "t1",
+          "title": "Comparison Space",
+          "type": "string"
+        },
+        "enabled": {
+          "default": false,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "implementation": {
+          "const": "freesurfer_t1",
+          "default": "freesurfer_t1",
+          "title": "Implementation",
+          "type": "string"
+        },
+        "reconstruction": {
+          "$ref": "#/$defs/ThalamicReconstruction"
+        },
+        "use_as_seed": {
+          "default": false,
+          "title": "Use As Seed",
+          "type": "boolean"
+        },
+        "write_posteriors": {
+          "default": false,
+          "title": "Write Posteriors",
+          "type": "boolean"
+        }
+      },
+      "title": "ThalamicNucleiReference",
+      "type": "object"
+    },
+    "ThalamicReconstruction": {
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "default": "run",
+          "enum": [
+            "run",
+            "existing"
+          ],
+          "title": "Mode",
+          "type": "string"
+        },
+        "subject_template": {
+          "default": "{subject}",
+          "title": "Subject Template",
+          "type": "string"
+        },
+        "subjects_dir": {
+          "default": "",
+          "title": "Subjects Dir",
+          "type": "string"
+        }
+      },
+      "title": "ThalamicReconstruction",
+      "type": "object"
+    },
+    "ToolCommandOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "contexts": {
+          "additionalProperties": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Contexts",
+          "type": "object"
+        },
+        "defaults": {
+          "additionalProperties": true,
+          "title": "Defaults",
+          "type": "object"
+        }
+      },
+      "title": "ToolCommandOptions",
+      "type": "object"
+    },
+    "ToolOptions": {
+      "additionalProperties": false,
+      "properties": {
+        "ants": {
+          "additionalProperties": false,
+          "properties": {
+            "Atropos": {
+              "additionalProperties": false,
+              "description": "Options for Atropos. https://github.com/ANTsX/ANTs/wiki/Atropos",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "convergence": {
+                      "type": "string"
+                    },
+                    "dimension": {
+                      "enum": [
+                        "2",
+                        "3"
+                      ],
+                      "type": "string"
+                    },
+                    "initialization": {
+                      "type": "string"
+                    },
+                    "likelihood": {
+                      "type": "string"
+                    },
+                    "mrf": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "ImageMath": {
+              "additionalProperties": false,
+              "description": "Options for ImageMath. https://github.com/ANTsX/ANTs/wiki/Image-Utilities",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "N4BiasFieldCorrection": {
+              "additionalProperties": false,
+              "description": "Options for N4BiasFieldCorrection. https://github.com/ANTsX/ANTs/wiki/N4BiasFieldCorrection",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "bspline_fitting": {
+                      "type": "string"
+                    },
+                    "convergence": {
+                      "type": "string"
+                    },
+                    "dimension": {
+                      "enum": [
+                        "2",
+                        "3",
+                        "4"
+                      ],
+                      "type": "string"
+                    },
+                    "shrink_factor": {
+                      "minimum": 1,
+                      "type": "integer"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "ThresholdImage": {
+              "additionalProperties": false,
+              "description": "Options for ThresholdImage. https://github.com/ANTsX/ANTs/wiki/Image-Utilities",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "antsApplyTransforms": {
+              "additionalProperties": false,
+              "description": "Options for antsApplyTransforms. https://github.com/ANTsX/ANTs/wiki/Forward-and-inverse-warps-for-warping-images%2C-pointsets-and-Jacobians",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "default_value": {
+                      "type": "number"
+                    },
+                    "dimension": {
+                      "enum": [
+                        "2",
+                        "3",
+                        "4"
+                      ],
+                      "type": "string"
+                    },
+                    "float": {
+                      "type": "boolean"
+                    },
+                    "interpolation": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "antsBrainExtraction": {
+              "additionalProperties": false,
+              "description": "Options for antsBrainExtraction.sh. https://github.com/ANTsX/ANTs/wiki/Anatomy-of-an-antsBrainExtraction.sh-call",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "dimension": {
+                      "enum": [
+                        "2",
+                        "3"
+                      ],
+                      "type": "string"
+                    },
+                    "keep_temporary_files": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "antsRegistrationSyN": {
+              "additionalProperties": false,
+              "description": "Options for antsRegistrationSyN.sh. https://github.com/ANTsX/ANTs/wiki/Anatomy-of-an-antsRegistrationSyNQuick.sh-call",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "dimension": {
+                      "enum": [
+                        "2",
+                        "3"
+                      ],
+                      "type": "string"
+                    },
+                    "precision": {
+                      "enum": [
+                        "f",
+                        "d"
+                      ],
+                      "type": "string"
+                    },
+                    "transform_type": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "antsRegistrationSyNQuick": {
+              "additionalProperties": false,
+              "description": "Options for antsRegistrationSyNQuick.sh. https://github.com/ANTsX/ANTs/wiki/Anatomy-of-an-antsRegistrationSyNQuick.sh-call",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "dimension": {
+                      "enum": [
+                        "2",
+                        "3"
+                      ],
+                      "type": "string"
+                    },
+                    "precision": {
+                      "enum": [
+                        "f",
+                        "d"
+                      ],
+                      "type": "string"
+                    },
+                    "transform_type": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "freesurfer": {
+          "additionalProperties": false,
+          "properties": {
+            "mri_synthmorph": {
+              "additionalProperties": false,
+              "description": "Options for mri_synthmorph. https://surfer.nmr.mgh.harvard.edu/fswiki/SynthMorph",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "extent": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "model": {
+                      "enum": [
+                        "rigid",
+                        "affine",
+                        "joint",
+                        "deform"
+                      ],
+                      "type": "string"
+                    },
+                    "steps": {
+                      "minimum": 1,
+                      "type": "integer"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "mri_synthstrip": {
+              "additionalProperties": false,
+              "description": "Options for mri_synthstrip. https://surfer.nmr.mgh.harvard.edu/fswiki/SynthStrip",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "border_mm": {
+                      "minimum": 0,
+                      "type": "number"
+                    },
+                    "gpu": {
+                      "type": "boolean"
+                    },
+                    "no_csf": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "recon_all": {
+              "additionalProperties": false,
+              "description": "Options for recon-all. https://surfer.nmr.mgh.harvard.edu/fswiki/recon-all",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "hires": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "segment_thalamic_nuclei": {
+              "additionalProperties": false,
+              "description": "Options for segmentThalamicNuclei.sh. https://surfer.nmr.mgh.harvard.edu/fswiki/ThalamicNuclei",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "fsl": {
+          "additionalProperties": false,
+          "properties": {
+            "applywarp": {
+              "additionalProperties": false,
+              "description": "Options for applywarp. https://fsl.fmrib.ox.ac.uk/fsl/docs/registration/fnirt/user_guide.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "interpolation": {
+                      "enum": [
+                        "nn",
+                        "trilinear",
+                        "sinc",
+                        "spline"
+                      ],
+                      "type": "string"
+                    },
+                    "supersampling": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "bedpostx": {
+              "additionalProperties": false,
+              "description": "Options for bedpostx. https://fsl.fmrib.ox.ac.uk/fsl/docs/diffusion/bedpostx.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "burnin": {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "fibres": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "jumps": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "model": {
+                      "maximum": 3,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "sample_every": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "weight": {
+                      "minimum": 0,
+                      "type": "number"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "bedpostx_gpu": {
+              "additionalProperties": false,
+              "description": "Options for bedpostx_gpu. https://fsl.fmrib.ox.ac.uk/fsl/docs/diffusion/bedpostx.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "burnin": {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "fibres": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "jumps": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "model": {
+                      "maximum": 3,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "sample_every": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "weight": {
+                      "minimum": 0,
+                      "type": "number"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "bet": {
+              "additionalProperties": false,
+              "description": "Options for bet. https://fsl.fmrib.ox.ac.uk/fsl/docs/structural/bet.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "bias_and_neck_cleanup": {
+                      "type": "boolean"
+                    },
+                    "fractional_intensity": {
+                      "maximum": 1,
+                      "minimum": 0,
+                      "type": "number"
+                    },
+                    "robust": {
+                      "type": "boolean"
+                    },
+                    "vertical_gradient": {
+                      "maximum": 1,
+                      "minimum": -1,
+                      "type": "number"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "convertwarp": {
+              "additionalProperties": false,
+              "description": "Options for convertwarp. https://fsl.fmrib.ox.ac.uk/fsl/docs/registration/fnirt/user_guide.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "dtifit": {
+              "additionalProperties": false,
+              "description": "Options for dtifit. https://fsl.fmrib.ox.ac.uk/fsl/docs/diffusion/dtifit.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "save_tensor": {
+                      "type": "boolean"
+                    },
+                    "weighted_least_squares": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "epi_reg": {
+              "additionalProperties": false,
+              "description": "Options for epi_reg. https://fsl.fmrib.ox.ac.uk/fsl/docs/registration/epi_reg.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "fast": {
+              "additionalProperties": false,
+              "description": "Options for fast. https://fsl.fmrib.ox.ac.uk/fsl/docs/structural/fast.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "bias_iterations": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "bias_smoothing": {
+                      "minimum": 0,
+                      "type": "number"
+                    },
+                    "classes": {
+                      "maximum": 10,
+                      "minimum": 2,
+                      "type": "integer"
+                    },
+                    "image_type": {
+                      "enum": [
+                        "1",
+                        "2",
+                        "3",
+                        "4"
+                      ],
+                      "type": "string"
+                    },
+                    "spatial_smoothing": {
+                      "minimum": 0,
+                      "type": "number"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "flirt": {
+              "additionalProperties": false,
+              "description": "Options for flirt. https://fsl.fmrib.ox.ac.uk/fsl/docs/registration/flirt/index.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "cost": {
+                      "enum": [
+                        "mutualinfo",
+                        "corratio",
+                        "normcorr",
+                        "normmi",
+                        "leastsq",
+                        "labeldiff",
+                        "bbr"
+                      ],
+                      "type": "string"
+                    },
+                    "degrees_of_freedom": {
+                      "maximum": 12,
+                      "minimum": 3,
+                      "type": "integer"
+                    },
+                    "interpolation": {
+                      "enum": [
+                        "trilinear",
+                        "nearestneighbour",
+                        "sinc",
+                        "spline"
+                      ],
+                      "type": "string"
+                    },
+                    "search_angle_x": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "search_angle_y": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "search_angle_z": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "fnirt": {
+              "additionalProperties": false,
+              "description": "Options for fnirt. https://fsl.fmrib.ox.ac.uk/fsl/docs/registration/fnirt/index.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "iterations": {
+                      "type": "string"
+                    },
+                    "regularization_model": {
+                      "enum": [
+                        "membrane_energy",
+                        "bending_energy"
+                      ],
+                      "type": "string"
+                    },
+                    "subsampling": {
+                      "type": "string"
+                    },
+                    "warp_resolution": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "fslmaths": {
+              "additionalProperties": false,
+              "description": "Options for fslmaths. https://fsl.fmrib.ox.ac.uk/fsl/docs/utilities/fslutils.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "fslmerge": {
+              "additionalProperties": false,
+              "description": "Options for fslmerge. https://fsl.fmrib.ox.ac.uk/fsl/docs/utilities/fslutils.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "fslroi": {
+              "additionalProperties": false,
+              "description": "Options for fslroi. https://fsl.fmrib.ox.ac.uk/fsl/docs/utilities/fslutils.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "invwarp": {
+              "additionalProperties": false,
+              "description": "Options for invwarp. https://fsl.fmrib.ox.ac.uk/fsl/docs/registration/fnirt/user_guide.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "probtrackx2": {
+              "additionalProperties": false,
+              "description": "Options for probtrackx2. https://fsl.fmrib.ox.ac.uk/fsl/docs/diffusion/probtrackx.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "composite_target": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "curvature_threshold": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "distance_correction": {
+                          "type": "boolean"
+                        },
+                        "fibre_threshold": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "loop_check": {
+                          "type": "boolean"
+                        },
+                        "one_way_condition": {
+                          "type": "boolean"
+                        },
+                        "rand_fib": {
+                          "maximum": 2,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "samples": {
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "step_length_mm": {
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "steps_per_sample": {
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "use_anisotropy": {
+                          "type": "boolean"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "reverse_tract": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "curvature_threshold": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "distance_correction": {
+                          "type": "boolean"
+                        },
+                        "fibre_threshold": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "loop_check": {
+                          "type": "boolean"
+                        },
+                        "one_way_condition": {
+                          "type": "boolean"
+                        },
+                        "rand_fib": {
+                          "maximum": 2,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "samples": {
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "step_length_mm": {
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "steps_per_sample": {
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "use_anisotropy": {
+                          "type": "boolean"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "single_target": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "curvature_threshold": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "distance_correction": {
+                          "type": "boolean"
+                        },
+                        "fibre_threshold": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "loop_check": {
+                          "type": "boolean"
+                        },
+                        "one_way_condition": {
+                          "type": "boolean"
+                        },
+                        "rand_fib": {
+                          "maximum": 2,
+                          "minimum": 0,
+                          "type": "integer"
+                        },
+                        "samples": {
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "step_length_mm": {
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "steps_per_sample": {
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "use_anisotropy": {
+                          "type": "boolean"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "curvature_threshold": {
+                      "maximum": 1,
+                      "minimum": 0,
+                      "type": "number"
+                    },
+                    "distance_correction": {
+                      "type": "boolean"
+                    },
+                    "fibre_threshold": {
+                      "maximum": 1,
+                      "minimum": 0,
+                      "type": "number"
+                    },
+                    "loop_check": {
+                      "type": "boolean"
+                    },
+                    "one_way_condition": {
+                      "type": "boolean"
+                    },
+                    "rand_fib": {
+                      "maximum": 2,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "samples": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "step_length_mm": {
+                      "minimum": 0,
+                      "type": "number"
+                    },
+                    "steps_per_sample": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "use_anisotropy": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "probtrackx2_gpu": {
+              "additionalProperties": false,
+              "description": "Options for probtrackx2_gpu. https://fsl.fmrib.ox.ac.uk/fsl/docs/diffusion/probtrackx.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "composite_target": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "curvature_threshold": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "distance_correction": {
+                          "type": "boolean"
+                        },
+                        "fibre_threshold": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "loop_check": {
+                          "type": "boolean"
+                        },
+                        "one_way_condition": {
+                          "type": "boolean"
+                        },
+                        "samples": {
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "step_length_mm": {
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "steps_per_sample": {
+                          "minimum": 1,
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "reverse_tract": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "curvature_threshold": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "distance_correction": {
+                          "type": "boolean"
+                        },
+                        "fibre_threshold": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "loop_check": {
+                          "type": "boolean"
+                        },
+                        "one_way_condition": {
+                          "type": "boolean"
+                        },
+                        "samples": {
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "step_length_mm": {
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "steps_per_sample": {
+                          "minimum": 1,
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "single_target": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "curvature_threshold": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "distance_correction": {
+                          "type": "boolean"
+                        },
+                        "fibre_threshold": {
+                          "maximum": 1,
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "loop_check": {
+                          "type": "boolean"
+                        },
+                        "one_way_condition": {
+                          "type": "boolean"
+                        },
+                        "samples": {
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "step_length_mm": {
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "steps_per_sample": {
+                          "minimum": 1,
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "curvature_threshold": {
+                      "maximum": 1,
+                      "minimum": 0,
+                      "type": "number"
+                    },
+                    "distance_correction": {
+                      "type": "boolean"
+                    },
+                    "fibre_threshold": {
+                      "maximum": 1,
+                      "minimum": 0,
+                      "type": "number"
+                    },
+                    "loop_check": {
+                      "type": "boolean"
+                    },
+                    "one_way_condition": {
+                      "type": "boolean"
+                    },
+                    "samples": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "step_length_mm": {
+                      "minimum": 0,
+                      "type": "number"
+                    },
+                    "steps_per_sample": {
+                      "minimum": 1,
+                      "type": "integer"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        },
+        "mrtrix": {
+          "additionalProperties": false,
+          "properties": {
+            "5tt2gmwmi": {
+              "additionalProperties": false,
+              "description": "Options for 5tt2gmwmi. https://mrtrix.readthedocs.io/en/latest/reference/commands/5tt2gmwmi.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "5ttgen": {
+              "additionalProperties": false,
+              "description": "Options for 5ttgen. https://mrtrix.readthedocs.io/en/latest/reference/commands/5ttgen.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "algorithm": {
+                      "enum": [
+                        "fsl",
+                        "freesurfer",
+                        "gif",
+                        "hsvs"
+                      ],
+                      "type": "string"
+                    },
+                    "nocrop": {
+                      "type": "boolean"
+                    },
+                    "sgm_amyg_hipp": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "dwi2fod": {
+              "additionalProperties": false,
+              "description": "Options for dwi2fod. https://mrtrix.readthedocs.io/en/latest/reference/commands/dwi2fod.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "algorithm": {
+                      "enum": [
+                        "csd",
+                        "msmt_csd"
+                      ],
+                      "type": "string"
+                    },
+                    "lmax": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "dwi2mask": {
+              "additionalProperties": false,
+              "description": "Options for dwi2mask. https://mrtrix.readthedocs.io/en/latest/reference/commands/dwi2mask.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "algorithm": {
+                      "enum": [
+                        "legacy",
+                        "mean",
+                        "median",
+                        "hdbet"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "dwi2response": {
+              "additionalProperties": false,
+              "description": "Options for dwi2response. https://mrtrix.readthedocs.io/en/latest/reference/commands/dwi2response.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "algorithm": {
+                      "enum": [
+                        "dhollander",
+                        "fa",
+                        "manual",
+                        "msmt_5tt",
+                        "tax",
+                        "tournier"
+                      ],
+                      "type": "string"
+                    },
+                    "lmax": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "dwi2tensor": {
+              "additionalProperties": false,
+              "description": "Options for dwi2tensor. https://mrtrix.readthedocs.io/en/latest/reference/commands/dwi2tensor.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "iter": {
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "ols": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "dwibiascorrect": {
+              "additionalProperties": false,
+              "description": "Options for dwibiascorrect. https://mrtrix.readthedocs.io/en/latest/reference/commands/dwibiascorrect.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "algorithm": {
+                      "enum": [
+                        "ants",
+                        "fsl"
+                      ],
+                      "type": "string"
+                    },
+                    "bias": {
+                      "type": "boolean"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "dwidenoise": {
+              "additionalProperties": false,
+              "description": "Options for dwidenoise. https://mrtrix.readthedocs.io/en/latest/reference/commands/dwidenoise.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "estimator": {
+                      "enum": [
+                        "Exp1",
+                        "Exp2"
+                      ],
+                      "type": "string"
+                    },
+                    "extent": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "dwiextract": {
+              "additionalProperties": false,
+              "description": "Options for dwiextract. https://mrtrix.readthedocs.io/en/latest/reference/commands/dwiextract.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "bzero": {
+                      "type": "boolean"
+                    },
+                    "no_bzero": {
+                      "type": "boolean"
+                    },
+                    "shells": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "dwifslpreproc": {
+              "additionalProperties": false,
+              "description": "Options for dwifslpreproc. https://mrtrix.readthedocs.io/en/latest/reference/commands/dwifslpreproc.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "align_seepi": {
+                      "type": "boolean"
+                    },
+                    "pe_dir": {
+                      "type": "string"
+                    },
+                    "rpe_mode": {
+                      "enum": [
+                        "none",
+                        "pair",
+                        "all",
+                        "header"
+                      ],
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "dwinormalise": {
+              "additionalProperties": false,
+              "description": "Options for dwinormalise. https://mrtrix.readthedocs.io/en/latest/reference/commands/dwinormalise.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "mrcalc": {
+              "additionalProperties": false,
+              "description": "Options for mrcalc. https://mrtrix.readthedocs.io/en/latest/reference/commands/mrcalc.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "mrcat": {
+              "additionalProperties": false,
+              "description": "Options for mrcat. https://mrtrix.readthedocs.io/en/latest/reference/commands/mrcat.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "mrconvert": {
+              "additionalProperties": false,
+              "description": "Options for mrconvert. https://mrtrix.readthedocs.io/en/latest/reference/commands/mrconvert.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "datatype": {
+                      "type": "string"
+                    },
+                    "strides": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "mrdegibbs": {
+              "additionalProperties": false,
+              "description": "Options for mrdegibbs. https://mrtrix.readthedocs.io/en/latest/reference/commands/mrdegibbs.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "axes": {
+                      "type": "string"
+                    },
+                    "maxW": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "minW": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "nshifts": {
+                      "minimum": 1,
+                      "type": "integer"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "mrmath": {
+              "additionalProperties": false,
+              "description": "Options for mrmath. https://mrtrix.readthedocs.io/en/latest/reference/commands/mrmath.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "tckedit": {
+              "additionalProperties": false,
+              "description": "Options for tckedit. https://mrtrix.readthedocs.io/en/latest/reference/commands/tckedit.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "tckgen": {
+              "additionalProperties": false,
+              "description": "Options for tckgen. https://mrtrix.readthedocs.io/en/latest/reference/commands/tckgen.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "composite_target": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "algorithm": {
+                          "enum": [
+                            "FACT",
+                            "iFOD1",
+                            "iFOD2",
+                            "Nulldist1",
+                            "Nulldist2",
+                            "SD_Stream",
+                            "Seedtest"
+                          ],
+                          "type": "string"
+                        },
+                        "angle_degrees": {
+                          "maximum": 180,
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "backtrack": {
+                          "type": "boolean"
+                        },
+                        "crop_at_gmwmi": {
+                          "type": "boolean"
+                        },
+                        "cutoff": {
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "downsample": {
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "maximum_length_mm": {
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "minimum_length_mm": {
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "seeds": {
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "select": {
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "step_size_mm": {
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "stop": {
+                          "type": "boolean"
+                        },
+                        "trials": {
+                          "minimum": 1,
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "reverse_tract": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "algorithm": {
+                          "enum": [
+                            "FACT",
+                            "iFOD1",
+                            "iFOD2",
+                            "Nulldist1",
+                            "Nulldist2",
+                            "SD_Stream",
+                            "Seedtest"
+                          ],
+                          "type": "string"
+                        },
+                        "angle_degrees": {
+                          "maximum": 180,
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "backtrack": {
+                          "type": "boolean"
+                        },
+                        "crop_at_gmwmi": {
+                          "type": "boolean"
+                        },
+                        "cutoff": {
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "downsample": {
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "maximum_length_mm": {
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "minimum_length_mm": {
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "seeds": {
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "select": {
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "step_size_mm": {
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "stop": {
+                          "type": "boolean"
+                        },
+                        "trials": {
+                          "minimum": 1,
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "single_target": {
+                      "additionalProperties": false,
+                      "properties": {
+                        "algorithm": {
+                          "enum": [
+                            "FACT",
+                            "iFOD1",
+                            "iFOD2",
+                            "Nulldist1",
+                            "Nulldist2",
+                            "SD_Stream",
+                            "Seedtest"
+                          ],
+                          "type": "string"
+                        },
+                        "angle_degrees": {
+                          "maximum": 180,
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "backtrack": {
+                          "type": "boolean"
+                        },
+                        "crop_at_gmwmi": {
+                          "type": "boolean"
+                        },
+                        "cutoff": {
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "downsample": {
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "maximum_length_mm": {
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "minimum_length_mm": {
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "seeds": {
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "select": {
+                          "minimum": 1,
+                          "type": "integer"
+                        },
+                        "step_size_mm": {
+                          "minimum": 0,
+                          "type": "number"
+                        },
+                        "stop": {
+                          "type": "boolean"
+                        },
+                        "trials": {
+                          "minimum": 1,
+                          "type": "integer"
+                        }
+                      },
+                      "type": "object"
+                    }
+                  },
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "algorithm": {
+                      "enum": [
+                        "FACT",
+                        "iFOD1",
+                        "iFOD2",
+                        "Nulldist1",
+                        "Nulldist2",
+                        "SD_Stream",
+                        "Seedtest"
+                      ],
+                      "type": "string"
+                    },
+                    "angle_degrees": {
+                      "maximum": 180,
+                      "minimum": 0,
+                      "type": "number"
+                    },
+                    "backtrack": {
+                      "type": "boolean"
+                    },
+                    "crop_at_gmwmi": {
+                      "type": "boolean"
+                    },
+                    "cutoff": {
+                      "minimum": 0,
+                      "type": "number"
+                    },
+                    "downsample": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "maximum_length_mm": {
+                      "minimum": 0,
+                      "type": "number"
+                    },
+                    "minimum_length_mm": {
+                      "minimum": 0,
+                      "type": "number"
+                    },
+                    "seeds": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "select": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "step_size_mm": {
+                      "minimum": 0,
+                      "type": "number"
+                    },
+                    "stop": {
+                      "type": "boolean"
+                    },
+                    "trials": {
+                      "minimum": 1,
+                      "type": "integer"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "tckmap": {
+              "additionalProperties": false,
+              "description": "Options for tckmap. https://mrtrix.readthedocs.io/en/latest/reference/commands/tckmap.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "contrast": {
+                      "type": "string"
+                    },
+                    "precise": {
+                      "type": "boolean"
+                    },
+                    "stat_vox": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "tcksift2": {
+              "additionalProperties": false,
+              "description": "Options for tcksift2. https://mrtrix.readthedocs.io/en/latest/reference/commands/tcksift2.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "iterations": {
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "regularisation_tikhonov": {
+                      "minimum": 0,
+                      "type": "number"
+                    },
+                    "regularisation_tv": {
+                      "minimum": 0,
+                      "type": "number"
+                    }
+                  },
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            },
+            "tensor2metric": {
+              "additionalProperties": false,
+              "description": "Options for tensor2metric. https://mrtrix.readthedocs.io/en/latest/reference/commands/tensor2metric.html",
+              "properties": {
+                "contexts": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                },
+                "defaults": {
+                  "additionalProperties": false,
+                  "properties": {},
+                  "type": "object"
+                }
+              },
+              "type": "object"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "ToolSuiteOptions": {
+      "additionalProperties": {
+        "$ref": "#/$defs/ToolCommandOptions"
+      },
+      "title": "ToolSuiteOptions",
+      "type": "object"
+    },
+    "WtaEngine": {
+      "additionalProperties": false,
+      "properties": {
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "mask_algs": {
+          "items": {
+            "enum": [
+              "ants",
+              "fsl",
+              "fs"
+            ],
+            "type": "string"
+          },
+          "title": "Mask Algs",
+          "type": "array"
+        },
+        "modes": {
+          "items": {
+            "enum": [
+              "competitive",
+              "independent"
+            ],
+            "type": "string"
+          },
+          "title": "Modes",
+          "type": "array"
+        },
+        "target_types": {
+          "items": {
+            "enum": [
+              "single",
+              "composite"
+            ],
+            "type": "string"
+          },
+          "title": "Target Types",
+          "type": "array"
+        }
+      },
+      "required": [
+        "mask_algs",
+        "target_types"
+      ],
+      "title": "WtaEngine",
+      "type": "object"
+    },
+    "WtaEngines": {
+      "additionalProperties": false,
+      "properties": {
+        "fsl": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WtaEngine"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Fsl"
+        },
+        "mrtrix": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/WtaEngine"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Mrtrix"
+        }
+      },
+      "title": "WtaEngines",
+      "type": "object"
+    },
+    "WtaTractography": {
+      "additionalProperties": false,
+      "properties": {
+        "engines": {
+          "$ref": "#/$defs/WtaEngines"
+        },
+        "mrtrix_traversal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MrtrixTraversal"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "engines"
+      ],
+      "title": "WtaTractography",
+      "type": "object"
+    }
+  },
+  "$id": "https://neurosnake.dev/schema/run-spec/1.0.0",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "required": [
+          "connectivity_weighting"
+        ]
+      },
+      "then": {
+        "required": [
+          "WTA_tractography"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "thalamic_convergence": {
+            "properties": {
+              "enabled": {
+                "const": true
+              }
+            },
+            "required": [
+              "enabled"
+            ]
+          }
+        },
+        "required": [
+          "thalamic_convergence"
+        ]
+      },
+      "then": {
+        "properties": {
+          "thalamic_nuclei_reference": {
+            "properties": {
+              "enabled": {
+                "const": true
+              }
+            },
+            "required": [
+              "enabled"
+            ]
+          }
+        },
+        "required": [
+          "thalamic_nuclei_reference"
+        ]
+      }
+    }
+  ],
+  "description": "Canonical, complete NeuroSnake configuration accepted by the workflow.",
+  "properties": {
+    "WTA_tractography": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WtaTractography"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "compartment_quant": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CompartmentQuant"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "connectivity_parcellation": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ConnectivityParcellation"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "connectivity_weighting": {
+      "anyOf": [
+        {
+          "enum": [
+            "unit",
+            "path_length"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Connectivity Weighting"
+    },
+    "dwi_preprocessing": {
+      "$ref": "#/$defs/DwiPreprocessing"
+    },
+    "enabled_stages": {
+      "items": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "additionalProperties": true,
+            "type": "object"
+          }
+        ]
+      },
+      "title": "Enabled Stages",
+      "type": "array"
+    },
+    "execution_scope": {
+      "$ref": "#/$defs/ExecutionScope"
+    },
+    "five_tt": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FiveTissueType"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "fsl_templates": {
+      "default": "",
+      "title": "Fsl Templates",
+      "type": "string"
+    },
+    "input_data": {
+      "$ref": "#/$defs/InputData"
+    },
+    "input_layout": {
+      "$ref": "#/$defs/InputLayout"
+    },
+    "input_path": {
+      "title": "Input Path",
+      "type": "string"
+    },
+    "mask_registration_fs": {
+      "$ref": "#/$defs/MaskRegistrationFs"
+    },
+    "masks": {
+      "$ref": "#/$defs/Masks"
+    },
+    "midline_exclusion": {
+      "$ref": "#/$defs/MidlineExclusion"
+    },
+    "midline_mask": {
+      "$ref": "#/$defs/MidlineMask"
+    },
+    "mrtrix_nifti_export": {
+      "default": false,
+      "title": "Mrtrix Nifti Export",
+      "type": "boolean"
+    },
+    "mrtrix_tractography": {
+      "$ref": "#/$defs/MrtrixTractography"
+    },
+    "multishell": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Multishell"
+    },
+    "neurosnake_debug": {
+      "default": false,
+      "title": "Neurosnake Debug",
+      "type": "boolean"
+    },
+    "oasis_brain_masks_ants": {
+      "default": "",
+      "title": "Oasis Brain Masks Ants",
+      "type": "string"
+    },
+    "output_layout": {
+      "$ref": "#/$defs/OutputLayout"
+    },
+    "output_path": {
+      "title": "Output Path",
+      "type": "string"
+    },
+    "pipeline_settings": {
+      "$ref": "#/$defs/PipelineSettings"
+    },
+    "probtrackx_compute": {
+      "default": "cpu",
+      "enum": [
+        "gpu",
+        "cpu"
+      ],
+      "title": "Probtrackx Compute",
+      "type": "string"
+    },
+    "probtrackx_fsl": {
+      "$ref": "#/$defs/ProbtrackxFsl"
+    },
+    "probtrackx_post": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ProbtrackxPost"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "quality_control": {
+      "$ref": "#/$defs/QualityControl"
+    },
+    "random_seed": {
+      "default": 42,
+      "minimum": 0,
+      "title": "Random Seed",
+      "type": "integer"
+    },
+    "resources": {
+      "$ref": "#/$defs/Resources"
+    },
+    "runtime": {
+      "$ref": "#/$defs/RuntimeSettings"
+    },
+    "schema_version": {
+      "const": "1.0.0",
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "singularity": {
+      "$ref": "#/$defs/SingularitySettings"
+    },
+    "stochastic_control": {
+      "$ref": "#/$defs/StochasticControl"
+    },
+    "tckgen": {
+      "$ref": "#/$defs/TckgenSettings"
+    },
+    "tensor_fit": {
+      "$ref": "#/$defs/TensorFit"
+    },
+    "thalamic_convergence": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ThalamicConvergence"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "thalamic_nuclei_reference": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ThalamicNucleiReference"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "threads": {
+      "default": 15,
+      "exclusiveMinimum": 0,
+      "title": "Threads",
+      "type": "integer"
+    },
+    "tool_options": {
+      "$ref": "#/$defs/ToolOptions"
+    }
+  },
+  "required": [
+    "input_path",
+    "output_path",
+    "pipeline_settings",
+    "masks",
+    "enabled_stages"
+  ],
+  "title": "RunSpec",
+  "type": "object"
+}

@@ -1,0 +1,7 @@
+# Generic paired-acquisition clinical overlay.
+# AP/PA phase encoding; readout time comes from JSON and shell count from b-values.
+dwi_preprocessing:
+  phase_pair: [AP, PA]
+  hcp_pipeline: ""
+  total_readout_time: null
+# multishell intentionally omitted so NeuroSnake detects it from b-values.

@@ -1,0 +1,439 @@
+# resources.yaml — Resource profiles and per-rule overrides.
+# Merged into _effective.yaml by compose_config.py.
+# Merge order: base -> datasets/<ds> -> environments/<env> -> resources -> combos/<combo>.
+
+resources:
+  # Default resource profile for rules without specific requirements
+  default:
+    threads: 8
+    mem_mb: 8000
+    runtime: 60  # minutes
+
+  # Light-weight tasks (file conversions, simple operations)
+  light:
+    threads: 4
+    mem_mb: 4000
+    runtime: 30
+
+  # Medium-intensity tasks (preprocessing, denoising)
+  medium:
+    threads: 12
+    mem_mb: 16000
+    runtime: 120
+
+  # Heavy computational tasks (registration, FOD estimation)
+  heavy:
+    threads: 20
+    mem_mb: 32000
+    runtime: 360
+
+  # GPU-accelerated tasks
+  gpu:
+    threads: 15
+    mem_mb: 24000
+    runtime: 480
+    gpu: 1
+
+  # Concurrent Job Limits
+  # =====================
+  # Limit how many jobs of each type can run simultaneously
+  # Use these with: snakemake --resources gpu_slots=1 heavy_slots=4
+  limits:
+    gpu_slots: 1          # One GPU-heavy rule per allocated GPU
+    heavy_slots: 4        # Max 4 heavy jobs at once (fnirt, ants registration)
+    medium_slots: 8       # Max 8 medium jobs at once
+    light_slots: 999      # Effectively unlimited
+
+  # Per-rule overrides.
+  rules:
+    validate_mrtrix_ct_independent: &validate_mrtrix_artifact
+      threads: 1
+      mem_mb: 1000
+      runtime: 10
+    validate_mrtrix_ct_competitive: *validate_mrtrix_artifact
+    validate_mrtrix_st_independent: *validate_mrtrix_artifact
+    validate_mrtrix_st_competitive: *validate_mrtrix_artifact
+    validate_probtrackx_ct_independent: &validate_probtrackx_artifact
+      threads: 1
+      mem_mb: 4000
+      runtime: 15
+    validate_probtrackx_ct_competitive: *validate_probtrackx_artifact
+    validate_probtrackx_st_independent: *validate_probtrackx_artifact
+    validate_probtrackx_st_competitive: *validate_probtrackx_artifact
+
+    # === PREPROCESSING RULES ===
+    import_hcp_preprocessed_dwi:
+      threads: 4
+      mem_mb: 8000
+      runtime: 60
+
+    import_hcp_bedpostx:
+      threads: 1
+      mem_mb: 8000
+      runtime: 60
+
+    conversion_mri3:
+      threads: 4
+      mem_mb: 8000
+      runtime: 30
+
+    denoise_mri3:
+      threads: 12
+      mem_mb: 16000
+      runtime: 120
+
+    degibbs_mri3:
+      threads: 8
+      mem_mb: 12000
+      runtime: 60
+
+    prepare_B0s_mri3:
+      threads: 8
+      mem_mb: 16000
+      runtime: 90
+
+    b0_brain_mask_fsl:
+      threads: 4
+      mem_mb: 8000
+      runtime: 30
+
+    b0_brain_mask_synthstrip:
+      threads: 4
+      mem_mb: 8000
+      runtime: 30
+
+    bias_correction_mri3:
+      threads: 12
+      mem_mb: 16000
+      runtime: 180
+
+    mask_preparation_mri3:
+      threads: 6
+      mem_mb: 8000
+      runtime: 45
+
+    bias_correction_to_nifti:
+      threads: 4
+      mem_mb: 6000
+      runtime: 20
+
+    # === MULTISHELL PREPROCESSING ===
+    eddy_and_topup_multishell:
+      threads: 15
+      mem_mb: 24000
+      runtime: 480
+      gpu: 1
+
+    # === SINGLESHELL PREPROCESSING ===
+    eddy_and_topup_singleshell:
+      threads: 15
+      mem_mb: 24000
+      runtime: 480
+      gpu: 1
+
+    # === FSL MASKS PROCESSING ===
+    fnirt_mni_to_t1:
+      threads: 20
+      mem_mb: 32000
+      runtime: 360
+
+    flirt_rigid_t1_2dwi:
+      threads: 15
+      mem_mb: 16000
+      runtime: 120
+
+    flirt_affine_t1_2dwi:
+      threads: 20
+      mem_mb: 16000
+      runtime: 120
+
+    remove_ventricular_atrophy_fsl:
+      threads: 15
+      mem_mb: 20000
+      runtime: 240
+
+    convertwarp_fsl:
+      threads: 4
+      mem_mb: 8000
+      runtime: 30
+
+    # === FS MASKS PROCESSING (SYNTHMORPH/FREESURFER) ===
+    mni_to_t1_synthmorph_fs:
+      threads: 12
+      mem_mb: 16000
+      runtime: 120
+
+    t1_to_dwi_synthmorph_fs:
+      threads: 12
+      mem_mb: 16000
+      runtime: 120
+
+    # === FREESURFER THALAMIC-NUCLEI STRUCTURAL REFERENCE ===
+    freesurfer_thalamic_nuclei_preflight:
+      threads: 1
+      mem_mb: 2000
+      runtime: 10
+
+    prepare_freesurfer_reconstruction_for_thalamic_nuclei:
+      threads: 16
+      mem_mb: 32000
+      runtime: 1440
+
+    segment_thalamic_nuclei_t1_freesurfer:
+      threads: 8
+      mem_mb: 16000
+      runtime: 480
+
+    export_thalamic_nuclei_t1_reference:
+      threads: 1
+      mem_mb: 8000
+      runtime: 60
+
+    resample_thalamic_reference_to_pipeline_t1:
+      threads: 1
+      mem_mb: 8000
+      runtime: 30
+
+    map_thalamic_reference_t1_to_dwi_ants:
+      threads: 1
+      mem_mb: 4000
+      runtime: 30
+
+    map_thalamic_reference_t1_to_dwi_fsl:
+      threads: 1
+      mem_mb: 4000
+      runtime: 30
+
+    map_thalamic_reference_t1_to_dwi_fs:
+      threads: 1
+      mem_mb: 4000
+      runtime: 30
+
+    analyze_thalamic_freesurfer_convergence:
+      threads: 1
+      mem_mb: 8000
+      runtime: 60
+
+    build_thalamic_validation_bundle:
+      threads: 1
+      mem_mb: 4000
+      runtime: 120
+
+    # === ANTS MASKS PROCESSING ===
+    mni_to_t1_ants:
+      threads: 20
+      mem_mb: 32000
+      runtime: 480
+
+    rigid_t1_2dwi_ants:
+      threads: 12
+      mem_mb: 24000
+      runtime: 240
+
+    remove_ventricular_atrophy_ants:
+      threads: 10
+      mem_mb: 20000
+      runtime: 300
+
+    vent_atrophy_T12DWI_ants:
+      threads: 2
+      mem_mb: 8000
+      runtime: 30
+
+    vent_atrophy_T12DWI_ants_threshold:
+      threads: 1
+      mem_mb: 2000
+      runtime: 10
+
+    b0_brain_mask_ants:
+      threads: 2
+      mem_mb: 4000
+      runtime: 20
+
+    seed_mni2dwi_ants:
+      threads: 2
+      mem_mb: 8000
+      runtime: 60
+
+    target_to_DWI_ants:
+      threads: 2
+      mem_mb: 8000
+      runtime: 60
+
+    exclusion_to_DWI_ants:
+      threads: 2
+      mem_mb: 8000
+      runtime: 60
+
+    # === BEDPOSTX ===
+    bedpostx_gpu_fsl:
+      threads: 15
+      mem_mb: 24000
+      runtime: 720
+      gpu: 1
+
+    bedpostx_cpu_fsl:
+      threads: 15
+      mem_mb: 20000
+      runtime: 1440
+
+    # === FOD ESTIMATION (MRTRIX) ===
+    response_estimation_multishell:
+      threads: 12
+      mem_mb: 16000
+      runtime: 120
+
+    fod_estimation_multishell:
+      threads: 16
+      mem_mb: 20000
+      runtime: 240
+
+    generate_5tt:
+      threads: 12
+      mem_mb: 16000
+      runtime: 180
+
+    gmwmi_mrtrix_ants:
+      threads: 8
+      mem_mb: 8000
+      runtime: 60
+
+    response_estimation_singleshell:
+      threads: 12
+      mem_mb: 16000
+      runtime: 120
+
+    fod_estimation_singleshell:
+      threads: 16
+      mem_mb: 20000
+      runtime: 240
+
+    # === TRACTOGRAPHY ===
+    probtrackx2_gpu:
+      threads: 15
+      mem_mb: 24000
+      runtime: 720
+      gpu: 1
+
+    probtrackx2_cpu:
+      threads: 15
+      mem_mb: 20000
+      runtime: 1440
+
+    tckgen_mrtrix:
+      threads: 20
+      mem_mb: 20000
+      runtime: 480
+
+    # Single-threaded; about 14–19 h per cell on one core.
+    postanalysis_native_target_stop_mrtrix_st_competitive:
+      threads: 1
+      mem_mb: 4000
+      runtime: 1440
+
+    postanalysis_native_target_stop_mrtrix_ct_competitive:
+      threads: 1
+      mem_mb: 4000
+      runtime: 1440
+
+    # FSL composite/single-target glue steps (file prep, mask combination): these
+    # are sequential fslmaths/file-list operations, not thread-parallel tools, so
+    # they run at the light tier rather than sharing the full probtrackx thread
+    # budget — that budget would otherwise be wasted per glue job and starve
+    # concurrent scheduling of the many hemisphere x alg x mode x compartment jobs.
+    create_composite_targets:
+      threads: 4
+      mem_mb: 4000
+      runtime: 30
+
+    prepare_composite_targets_independent:
+      threads: 4
+      mem_mb: 4000
+      runtime: 30
+
+    prepare_composite_targets_competitive:
+      threads: 4
+      mem_mb: 4000
+      runtime: 30
+
+    collect_probtrackx_ct_raw_compartment:
+      threads: 4
+      mem_mb: 4000
+      runtime: 30
+
+    combine_probtrackx_ct_compartments:
+      threads: 4
+      mem_mb: 4000
+      runtime: 30
+
+    prepare_single_targets_independent:
+      threads: 4
+      mem_mb: 4000
+      runtime: 30
+
+    prepare_single_targets_competitive:
+      threads: 4
+      mem_mb: 4000
+      runtime: 30
+
+    collect_probtrackx_st_raw_compartment:
+      threads: 4
+      mem_mb: 4000
+      runtime: 30
+
+    combine_probtrackx_st_compartments:
+      threads: 4
+      mem_mb: 4000
+      runtime: 30
+
+    # MRtrix composite-target post-processing
+    sift2_weighting_mrtrix_ct:
+      threads: 8
+      mem_mb: 12000
+      runtime: 120
+
+    weighted_density_per_target_mrtrix_ct:
+      threads: 6
+      mem_mb: 8000
+      runtime: 120
+
+    # === TRACKING POST-PROCESSING ===
+    connectivity_matrix:
+      threads: 8
+      mem_mb: 12000
+      runtime: 120
+
+    tractometry:
+      threads: 8
+      mem_mb: 12000
+      runtime: 120
+
+    # === compartment_quant (Waugh 2022 quantitative second stage) ===
+    compartment_ratio_qc:
+      threads: 2
+      mem_mb: 4000
+      runtime: 20
+    classify_tail:
+      threads: 4
+      mem_mb: 8000
+      runtime: 40
+    equal_volume_masks:
+      threads: 4
+      mem_mb: 8000
+      runtime: 40
+    tensor_fit_prepare_input:
+      threads: 4
+      mem_mb: 4000
+      runtime: 30
+    tensor_fit:
+      threads: 6
+      mem_mb: 8000
+      runtime: 60
+    compartment_microstructure:
+      threads: 2
+      mem_mb: 4000
+      runtime: 20
+    extrastriate_gm_seed:
+      threads: 4
+      mem_mb: 8000
+      runtime: 30

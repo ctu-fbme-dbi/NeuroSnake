@@ -1,0 +1,84 @@
+# ANTs release on Debian Bookworm. The default is 2.6.5, the tested version;
+# another release: --build-arg ANTS_VERSION=<version>.
+
+Bootstrap: docker
+From: debian:bookworm
+
+%arguments
+    ANTS_VERSION=2.6.5
+
+%environment
+    export LANG="en_US.UTF-8"
+    export LC_ALL="en_US.UTF-8"
+    export ND_ENTRYPOINT="/neurodocker/startup.sh"
+    export ANTSPATH="/opt/ants"
+    export PATH="/opt/ants:$PATH"
+
+%post
+    export DEBIAN_FRONTEND=noninteractive
+    export ND_ENTRYPOINT="/neurodocker/startup.sh"
+
+    apt-get update -qq
+    apt-get install -y -q --no-install-recommends \
+        apt-utils bc bzip2 ca-certificates curl libgomp1 locales unzip
+    rm -rf /var/lib/apt/lists/*
+    sed -i -e 's/# en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen
+    dpkg-reconfigure --frontend=noninteractive locales
+    update-locale LANG="en_US.UTF-8"
+
+    mkdir -p /neurodocker /opt/neurosnake
+    if [ ! -f "$ND_ENTRYPOINT" ]; then
+        printf '%s\n' \
+            '#!/usr/bin/env bash' \
+            'set -e' \
+            'export USER="${USER:=`whoami`}"' \
+            'if [ -n "$1" ]; then "$@"; else /usr/bin/env bash; fi' \
+            > "$ND_ENTRYPOINT"
+    fi
+    chmod 755 "$ND_ENTRYPOINT"
+
+    requested_ants='{{ ANTS_VERSION }}'
+    if [ "$requested_ants" = "latest" ]; then
+        latest_url="$(curl -fsSL -o /dev/null -w '%{url_effective}' \
+            https://github.com/ANTsX/ANTs/releases/latest)"
+        resolved_ants="${latest_url##*/}"
+        resolved_ants="${resolved_ants#v}"
+    else
+        resolved_ants="${requested_ants#v}"
+    fi
+    case "$resolved_ants" in
+        ""|*[!0-9.]*)
+            echo "ERROR: ANTS_VERSION must resolve to a numeric stable release" >&2
+            exit 1
+            ;;
+    esac
+
+    echo "Installing ANTs $resolved_ants (requested $requested_ants) ..."
+    curl -fsSL -o /tmp/ants.zip \
+        "https://github.com/ANTsX/ANTs/releases/download/v$resolved_ants/ants-$resolved_ants-centos7-X64-gcc.zip"
+    unzip -q /tmp/ants.zip -d /opt
+    rm /tmp/ants.zip
+    test -d "/opt/ants-$resolved_ants"
+    if [ -d "/opt/ants-$resolved_ants/bin" ]; then
+        mv "/opt/ants-$resolved_ants"/bin/* "/opt/ants-$resolved_ants"/
+    fi
+    ln -s "/opt/ants-$resolved_ants" /opt/ants
+    test -x /opt/ants/antsRegistration
+
+    printf '%s\n' "$requested_ants" > /opt/neurosnake/ants-requested-version
+    printf '%s\n' "$resolved_ants" > /opt/neurosnake/ants-resolved-version
+
+%labels
+    org.neurosnake.component ants
+    org.neurosnake.ants.requested-version {{ ANTS_VERSION }}
+
+%runscript
+    /neurodocker/startup.sh
+
+%test
+    test -x /opt/ants/antsRegistration
+    test -s /opt/neurosnake/ants-resolved-version
+    requested="$(cat /opt/neurosnake/ants-requested-version)"
+    resolved="$(cat /opt/neurosnake/ants-resolved-version)"
+    test "$requested" = "latest" || test "${requested#v}" = "$resolved"
+    /opt/ants/antsRegistration --version

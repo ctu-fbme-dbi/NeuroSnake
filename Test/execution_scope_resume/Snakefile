@@ -1,0 +1,70 @@
+import sys
+from pathlib import Path
+from snakemake.cli import get_argument_parser
+
+
+PROJECT_ROOT = Path(workflow.basedir).resolve().parents[1]
+SCRIPTS_ROOT = PROJECT_ROOT / "workflow" / "scripts"
+if str(SCRIPTS_ROOT) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_ROOT))
+
+from execution_scope import (
+    get_direct_snakemake_selector_argv,
+    resolve_execution_targets,
+)
+
+
+OUTPUT_ROOT = str(Path(config["test_output_path"]).resolve())
+REGISTERED = f"{OUTPUT_ROOT}/registered.txt"
+FINAL = f"{OUTPUT_ROOT}/final.txt"
+
+CONFIGURED_TARGETS = [FINAL]
+TARGETS_BY_ARTIFACT_ROLE = {
+    "registered_seed_masks": [REGISTERED],
+    "wta_parcellations": [FINAL],
+}
+DIRECT_SNAKEMAKE_SELECTOR_ARGV = get_direct_snakemake_selector_argv(
+    sys.argv[1:],
+    get_argument_parser(),
+    is_main_process=workflow.is_main_process,
+)
+EXECUTION_TARGETS, _ = resolve_execution_targets(
+    config,
+    CONFIGURED_TARGETS,
+    TARGETS_BY_ARTIFACT_ROLE,
+    DIRECT_SNAKEMAKE_SELECTOR_ARGV,
+)
+
+
+rule all:
+    input:
+        EXECUTION_TARGETS
+    default_target: True
+
+
+rule synthetic_upstream:
+    output:
+        f"{OUTPUT_ROOT}/upstream.txt"
+    run:
+        Path(output[0]).parent.mkdir(parents=True, exist_ok=True)
+        Path(output[0]).write_text("stable upstream bytes\n", encoding="utf-8")
+
+
+rule synthetic_registered_boundary:
+    input:
+        f"{OUTPUT_ROOT}/upstream.txt"
+    output:
+        REGISTERED
+    run:
+        payload = Path(input[0]).read_bytes() + b"registered boundary\n"
+        Path(output[0]).write_bytes(payload)
+
+
+rule synthetic_full_output:
+    input:
+        REGISTERED
+    output:
+        FINAL
+    run:
+        payload = Path(input[0]).read_bytes() + b"full output\n"
+        Path(output[0]).write_bytes(payload)

@@ -1,0 +1,10 @@
+group	threshold	case	channel_1	channel_2	expected_label	expected_candidate_1	expected_candidate_2	expected_winner_count	expected_unique_winner
+tie_safety	0.3	zero_support	0	0	0	0	0	0	0
+tie_safety	0.3	label_1	10	1	1	1	0	1	1
+tie_safety	0.3	label_2	1	10	2	0	1	1	1
+tie_safety	0.3	exact_two_way_tie	5	5	0	1	1	2	0
+tie_safety	0.3	near_tie_inside_tolerance	10	9.99999	0	1	1	2	0
+tie_safety	0.3	near_tie_outside_tolerance	10	9.999	1	1	0	1	1
+threshold_boundary	0.8	threshold_exact	8	2	1	1	0	1	1
+threshold_boundary	0.8	threshold_below	7.999	2	0	0	0	0	0
+threshold_boundary	0.8	threshold_above	8.001	2	1	1	0	1	1

@@ -1,0 +1,96 @@
+schema_version: 1
+mapping_id: freesurfer_v13_to_seven_cortical_targets_v1
+frozen_on: 2026-07-12
+status: prespecified_before_cohort_analysis
+atlas: FreeSurfer ThalamicNuclei.v13.T1
+target_id_namespace: target_manifest.comparison_target_id
+
+# Primary overlap is deliberately limited to nuclei with a defensible dominant
+# relationship to one of the seven available cortical target families.
+primary_groups:
+  prefrontal:
+    target: mask_prefrontal
+    nuclei: [MDl, MDm]
+    citations: [behrens2003, johansenberg2005, klein2010]
+  premotor:
+    target: mask_premotor
+    nuclei: [VA, VAmc]
+    citations: [behrens2003, johansenberg2005]
+  motor:
+    target: mask_motor
+    nuclei: [VLa, VLp]
+    citations: [behrens2003, johansenberg2005]
+  somatosensory:
+    target: mask_somatosensory
+    nuclei: [VPL]
+    citations: [behrens2003, johansenberg2005]
+  parietal:
+    target: mask_parietal
+    nuclei: [LP]
+    citations: [behrens2003, cappe2007]
+  occipital:
+    target: mask_occipital
+    nuclei: [LGN]
+    citations: [behrens2003, johansenberg2005]
+  temporal:
+    target: mask_temporal
+    nuclei: [MGN]
+    citations: [behrens2003, johansenberg2005]
+
+# These hypotheses are evaluated from the complete probability profile and
+# expected-target enrichment, not forced into a one-to-one Dice comparison.
+multi_target_hypotheses:
+  PuA:
+    expected_targets: [mask_parietal, mask_somatosensory]
+    citations: [cappe2007]
+  PuL:
+    expected_targets: [mask_parietal, mask_occipital]
+    citations: [cappe2007]
+  PuI:
+    expected_targets: [mask_occipital, mask_temporal]
+    citations: [behrens2003]
+  PuM:
+    expected_targets: [mask_parietal, mask_temporal, mask_prefrontal]
+    citations: [barbas1991, cappe2007]
+
+# These nuclei have limbic, intralaminar, midline, reticular, or diffuse
+# projections not represented adequately by the current seven cortical masks.
+excluded_from_expected_target_tests:
+  - AV
+  - LD
+  - CM
+  - Pf
+  - CL
+  - Pc
+  - CeM
+  - Pt
+  - MV(Re)
+  - R
+  - VM
+  - L-Sg
+
+references:
+  behrens2003:
+    pmid: "12808459"
+    title: Non-invasive mapping of connections between human thalamus and cortex using diffusion imaging.
+    url: https://pubmed.ncbi.nlm.nih.gov/12808459/
+  johansenberg2005:
+    pmid: "15238447"
+    title: Functional-anatomical validation and individual variation of diffusion tractography-based segmentation of the human thalamus.
+    url: https://pubmed.ncbi.nlm.nih.gov/15238447/
+  klein2010:
+    pmid: "20206702"
+    title: Topography of connections between human prefrontal cortex and mediodorsal thalamus studied with diffusion tractography.
+    url: https://pubmed.ncbi.nlm.nih.gov/20206702/
+  barbas1991:
+    pmid: "1761756"
+    title: Diverse thalamic projections to the prefrontal cortex in the rhesus monkey.
+    url: https://pubmed.ncbi.nlm.nih.gov/1761756/
+  cappe2007:
+    pmid: "17395383"
+    title: Thalamocortical and the dual pattern of corticothalamic projections of the posterior parietal cortex in macaque monkeys.
+    url: https://pubmed.ncbi.nlm.nih.gov/17395383/
+  iglesias2018:
+    pmid: "30121337"
+    title: A probabilistic atlas of the human thalamic nuclei combining ex vivo MRI and histology.
+    url: https://pubmed.ncbi.nlm.nih.gov/30121337/

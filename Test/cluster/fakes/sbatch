@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Fake sbatch: logs its argv and prints a Slurm job id.
+set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/fake_common.sh"
+fake_log_argv sbatch "$@"
+printf '2001\n'

@@ -1,0 +1,145 @@
+# FSL on Debian Bookworm. Defaults to 6.0.7.22, the version of the evidence
+# runs; another release: --build-arg FSL_VERSION=<version>.
+
+Bootstrap: docker
+From: debian:bookworm
+
+%arguments
+FSL_VERSION=6.0.7.22
+
+%environment
+export LANG="en_US.UTF-8"
+export LC_ALL="en_US.UTF-8"
+export ND_ENTRYPOINT="/neurodocker/startup.sh"
+export FSLDIR="/opt/fsl"
+export PATH="/opt/fsl/bin:$PATH"
+export FSLOUTPUTTYPE="NIFTI_GZ"
+export FSLMULTIFILEQUIT="TRUE"
+export FSLTCLSH="/opt/fsl/bin/fsltclsh"
+export FSLWISH="/opt/fsl/bin/fslwish"
+export FSLLOCKDIR=""
+export FSLMACHINELIST=""
+export FSLREMOTECALL=""
+export FSLGECUDAQ="cuda.q"
+
+%post
+export ND_ENTRYPOINT="/neurodocker/startup.sh"
+apt-get update -qq
+apt-get install -y -q --no-install-recommends \
+    apt-utils \
+    bzip2 \
+    ca-certificates \
+    curl \
+    locales \
+    unzip
+rm -rf /var/lib/apt/lists/*
+sed -i -e 's/# en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen
+dpkg-reconfigure --frontend=noninteractive locales
+update-locale LANG="en_US.UTF-8"
+chmod 777 /opt && chmod a+s /opt
+mkdir -p /neurodocker
+if [ ! -f "$ND_ENTRYPOINT" ]; then
+  echo '#!/usr/bin/env bash' >> "$ND_ENTRYPOINT"
+  echo 'set -e' >> "$ND_ENTRYPOINT"
+  echo 'export USER="${USER:=`whoami`}"' >> "$ND_ENTRYPOINT"
+  echo 'if [ -n "$1" ]; then "$@"; else /usr/bin/env bash; fi' >> "$ND_ENTRYPOINT";
+fi
+chmod -R 777 /neurodocker && chmod a+s /neurodocker
+
+apt-get update -qq
+apt-get install -y -q --no-install-recommends \
+    ca-certificates wget curl
+rm -rf /var/lib/apt/lists/*
+
+apt-get update -qq
+apt-get install -y -q --no-install-recommends \
+    bc \
+    ca-certificates \
+    curl \
+    dc \
+    file \
+    libfontconfig1 \
+    libfreetype6 \
+    libgl1-mesa-dev \
+    libgl1-mesa-dri \
+    libglu1-mesa-dev \
+    libgomp1 \
+    libice6 \
+    libopenblas0 \
+    libxcursor1 \
+    libxft2 \
+    libxinerama1 \
+    libxrandr2 \
+    libxrender1 \
+    libxt6 \
+    nano \
+    python3 \
+    sudo \
+    wget
+rm -rf /var/lib/apt/lists/*
+
+requested_fsl='{{ FSL_VERSION }}'
+case "$requested_fsl" in
+    latest) ;;
+    *[!0-9.]*)
+        echo "ERROR: FSL_VERSION must be latest or a numeric release" >&2
+        exit 1
+        ;;
+esac
+echo "Installing FSL request: $requested_fsl ..."
+if [ "$requested_fsl" = "latest" ]; then
+    curl -fsSL https://fsl.fmrib.ox.ac.uk/fsldownloads/fslconda/releases/fslinstaller.py \
+        | python3 - -d /opt/fsl --skip_registration
+else
+    curl -fsSL https://fsl.fmrib.ox.ac.uk/fsldownloads/fslconda/releases/fslinstaller.py \
+        | python3 - -d /opt/fsl -V "$requested_fsl" --skip_registration
+fi
+resolved_fsl="$(tr -d '[:space:]' < /opt/fsl/etc/fslversion)"
+if [ "$requested_fsl" != "latest" ] && [ "$resolved_fsl" != "$requested_fsl" ]; then
+    echo "ERROR: requested FSL $requested_fsl but installed $resolved_fsl" >&2
+    exit 1
+fi
+mkdir -p /opt/neurosnake
+printf '%s\n' "$requested_fsl" > /opt/neurosnake/fsl-requested-version
+printf '%s\n' "$resolved_fsl" > /opt/neurosnake/fsl-resolved-version
+
+# Record the exact producer inputs in valid, machine-readable JSON.
+printf '%s\n' \
+    '{' \
+    '  "schema": "neurosnake-container-provenance-v1",' \
+    '  "component": "fsl",' \
+    '  "base_image": "debian:bookworm",' \
+    "  \"fsl_requested_version\": \"$requested_fsl\"," \
+    "  \"fsl_resolved_version\": \"$resolved_fsl\"," \
+    '  "installer": "https://fsl.fmrib.ox.ac.uk/fsldownloads/fslconda/releases/fslinstaller.py",' \
+    '  "installer_destination": "/opt/fsl"' \
+    '}' \
+    > /.reproenv.json
+
+%runscript
+/neurodocker/startup.sh
+
+%labels
+org.neurosnake.component fsl
+org.neurosnake.fsl.requested-version {{ FSL_VERSION }}
+
+%test
+test -s /opt/fsl/etc/fslversion
+test -x /opt/fsl/bin/probtrackx2_gpu
+python3 - <<'PY'
+import json
+
+
+with open("/.reproenv.json", encoding="utf-8") as handle:
+    provenance = json.load(handle)
+requested = open("/opt/neurosnake/fsl-requested-version", encoding="utf-8").read().strip()
+resolved = open("/opt/neurosnake/fsl-resolved-version", encoding="utf-8").read().strip()
+installed = open("/opt/fsl/etc/fslversion", encoding="utf-8").read().strip()
+if resolved != installed:
+    raise SystemExit(f"resolved FSL {resolved} differs from installed {installed}")
+if requested != "latest" and requested != resolved:
+    raise SystemExit(f"requested FSL {requested} differs from resolved {resolved}")
+if provenance.get("fsl_resolved_version") != resolved:
+    raise SystemExit("container provenance does not record resolved FSL version")
+print(f"validated requested FSL {requested}; resolved {resolved}")
+PY

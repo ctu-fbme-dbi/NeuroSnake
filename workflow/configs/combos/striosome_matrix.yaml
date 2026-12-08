@@ -1,0 +1,92 @@
+# combos/striosome_matrix.yaml — striatal striosome/matrix parcellation, FULL run.
+# Preprocessing → mask registration (ants/fsl/fs) → exclusion/midline masks →
+# competitive composite-target tractography (FSL + MRtrix). This is THE striosome
+# combo: `--combo striosome_matrix` runs the complete pipeline, mirroring how
+# `--combo thalamus` is already the full thalamic run. To stop after registration
+# for mask QC, pass `--boundary registered_masks`.
+pipeline_settings:
+  compartments:
+    - striosome
+    - matrix
+
+# Distance-weighted striosome/matrix estimand in both engines. FSL enables --pd;
+# MRtrix uses the first-hit arc-length channel.
+connectivity_weighting: path_length
+
+# Non-tractography stages. Grouped entries take a per-algorithm list
+# (ants | fsl | fs) — comment/uncomment individual algs in place.
+# Tractography is defined ONLY in WTA_tractography below; bedpostx / FOD / 5TT /
+# midline are pulled in automatically as dependencies.
+enabled_stages:
+  - preprocess
+  # --- Mask registration (MNI seed + L/R targets into DWI) ---
+  - seed_mni2dwi:
+      - ants
+      - fsl
+      - fs
+  - target_left_to_DWI:
+      - ants
+      - fsl
+      - fs
+  - target_right_to_DWI:
+      - ants
+      - fsl
+      - fs
+  # --- Exclusion masks (per algorithm) ---
+  - exclusion_masks_fsl
+  - exclusion_masks_ants
+  # - exclusion_masks_fs
+
+# Full tractography: FSL + MRtrix, all three registration mask families,
+# composite target (striosome+matrix), competitive WTA.
+WTA_tractography:
+  engines:
+    fsl:
+      enabled: true
+      mask_algs: [ants, fsl, fs]
+      target_types: [composite]
+      modes: [competitive]
+    mrtrix:
+      enabled: true
+      mask_algs: [ants, fsl, fs]
+      target_types: [composite]
+      modes: [competitive]
+
+# Auto-generate the midline exclusion mask required by the MRtrix competitive path.
+midline_exclusion:
+  source: generated
+  generated_with: fsl
+
+# Streamlines stop at the first target they reach, and every accepted seed is
+# recorded. The MRtrix postanalysis receives the two composite compartments as
+# channels.
+tckgen:
+  profile: p3_native_union_stop
+  spv: 5000
+  threads: 18
+  algorithm: iFOD2
+  step: 0.5
+  angle: 45
+  minlength: 10
+  maxlength: 200
+  cutoff: 0.05
+
+masks:
+  left:
+    seed_mask:
+      name: striatum
+      path: "Seed_left/Left-trStriatum.nii.gz"
+    target_mask_dir:
+      striosome:
+        path: "Left_target_2020/striosome"
+      matrix:
+        path: "Left_target_2020/matrix"
+  right:
+    seed_mask:
+      name: striatum
+      path: "Seed_right/Right-trStriatum.nii.gz"
+    target_mask_dir:
+      striosome:
+        path: "Right_target_2020/striosome"
+      matrix:
+        path: "Right_target_2020/matrix"

@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Fake apptainer/singularity.
+# `--version` prints a version (Snakemake parses it and hangs on an empty answer).
+# `exec [options] IMAGE COMMAND...` logs ["apptainer", IMAGE, COMMAND...] to FAKE_CONTAINER_LOG and runs
+# COMMAND on the host. Without FAKE_CONTAINER_LOG, exec succeeds silently.
+set -euo pipefail
+source "$(dirname -- "${BASH_SOURCE[0]}")/fake_common.sh"
+case "${1:-}" in
+    --version)
+        printf 'apptainer version 1.3.4\n'
+        exit 0
+        ;;
+    exec) shift ;;
+    *) exit 0 ;;
+esac
+while [[ "${1:-}" == -* ]]; do
+    case "$1" in
+        --bind|-B|--env|-e) shift 2 ;;
+        *) shift ;;
+    esac
+done
+image="$1"
+shift
+[[ -n "${FAKE_CONTAINER_LOG:-}" ]] || exit 0
+FAKE_SCHED_LOG="$FAKE_CONTAINER_LOG"
+fake_log_argv apptainer "$image" "$@"
+exec "$@"

@@ -1,0 +1,71 @@
+# Full demo mode: expands the phantom benchmark across all three registration
+# backends (ants, fsl, fs/SynthMorph) and adds the MRtrix3 composite P3 engine
+# (p3_native_union_stop, competitive, unit weighting).
+#
+# run_demo.sh renders this file into <RUN_DIR>/config_full.resolved.yaml and
+# layers it over config.resolved.yaml when DEMO_PROFILE=full. Needs >= 18 cores
+# locally (>= 20 on a PBS cluster), freesurfer_fsl_ants.sif, and FS_LICENSE for
+# --execute preflight validation.
+#
+# mask_registration_fs uses license-free mri_synthmorph (rigid) for MNI->T1
+# and ANTs antsApplyTransforms for T1->DWI.
+
+mrtrix_nifti_export: true
+
+enabled_stages:
+  - preprocess
+  - seed_mni2dwi:
+      - ants
+      - fsl
+      - fs
+  - target_left_to_DWI:
+      - ants
+      - fsl
+      - fs
+  - target_right_to_DWI:
+      - ants
+      - fsl
+      - fs
+  - exclusion_masks_ants
+  - exclusion_masks_fsl
+  - exclusion_masks_fs
+  - bedpostx_cpu
+
+mask_registration_fs:
+  model: "rigid"
+  t1_to_dwi_backend: "ants"
+
+WTA_tractography:
+  mrtrix_traversal:
+    enabled: true
+    mask_algs: [ants, fsl, fs]
+    starts_per_voxel: 1000
+    threads: 4
+    campaign: neurosnake-demo-diagnostic-v1
+  engines:
+    fsl:
+      enabled: true
+      mask_algs: [ants, fsl, fs]
+      target_types: [single]
+      modes: [competitive]
+    mrtrix:
+      enabled: true
+      mask_algs: [ants, fsl, fs]
+      target_types: [composite]
+      modes: [competitive]
+
+tckgen:
+  profile: p3_native_union_stop
+  spv: 5000
+  threads: 18
+  algorithm: iFOD2
+  step: 0.5
+  angle: 45
+  minlength: 10
+  maxlength: 200
+  cutoff: 0.05
+
+singularity:
+  freesurfer_fsl_ants: "CONTAINER_DIR/freesurfer_fsl_ants.sif"
+  synthmorph: "SYNTHMORPH_SIF"
+  fs_license: "FS_LICENSE_PATH"

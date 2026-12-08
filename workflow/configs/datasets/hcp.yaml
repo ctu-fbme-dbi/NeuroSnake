@@ -1,0 +1,29 @@
+# datasets/hcp.yaml — HCP Young Adult. LR/RL; readout via hcp_pipeline; concatenated multishell.
+dwi_preprocessing:
+  phase_pair: [LR, RL]
+  hcp_pipeline: HCP_1200
+  total_readout_time: null
+  # Full merged LR/RL HCP diffusion is unusually large (~288 volumes). These
+  # scheduling hints keep one eddy/topup rule isolated in host RAM; they do not
+  # change FSL's numerical settings or scientific output.
+  eddy_mem_mb: 42000
+  eddy_runtime_min: 1440
+multishell: True
+input_data:
+  processing_level: raw
+  raw:
+    source: HCP-YA S1200 raw LR/RL diffusion products
+    source_uri: HCP_1200/{subject}/raw
+    coordinate_space: HCP_native_DWI_acquisition
+    # NeuroSnake applies topup/eddy and bias correction, but currently has no
+    # gradient-unwarping stage and does not pass voxelwise gradient deviations
+    # into its recomputed diffusion models. These are explicit paired-route
+    # confounds relative to official HCP products.
+    gradient_geometry_correction: not_applied_by_NeuroSnake
+    gradient_deviation_modeling: not_applied_by_NeuroSnake_recomputed_models
+quality_control:
+  # Decision D2: many raw HCP subjects store a
+  # qform that is only the float32-quaternion encoding of their sform. `accept` admits exactly that case and records the policy id
+  # neurosnake-grid-policy-v1+qform-quaternion-precision; a different rotation, offset, voxel size
+  # or a sheared table is still INPUT_QFORM_SFORM_CONFLICT. The default for other datasets is error.
+  qform_quaternion_precision: accept

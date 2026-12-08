@@ -1,0 +1,336 @@
+{
+  "version": 3,
+  "targets": [
+    {
+      "id": "local",
+      "label": "Local CPU",
+      "description": "Plan or run NeuroSnake from this checkout with the portable CPU profile.",
+      "kind": "local",
+      "launcher": "workflow/scripts/start_neurosnake.sh",
+      "fixedArgs": ["--profile", "profiles/singularity/cpu"]
+    },
+    {
+      "id": "cluster",
+      "label": "PBS cluster",
+      "description": "Plan, preview or submit batches with cluster/submit.sh. Assumes the site file at ~/.config/neurosnake/site.sh unless $NEUROSNAKE_SITE or the site field is set.",
+      "kind": "cluster",
+      "launcher": "cluster/submit.sh"
+    }
+  ],
+  "fields": [
+    {
+      "id": "config",
+      "label": "Configuration YAML",
+      "control": "path",
+      "section": "essential",
+      "targets": ["local", "cluster"],
+      "requiredFor": ["cluster"],
+      "help": "Path to a complete YAML configuration. Local runs leave this empty to use the portable workflow/configs/config.yaml starter; cluster runs require it.",
+      "default": "",
+      "placeholder": "workflow/configs/my_config.yaml",
+      "output": {"kind": "cli", "name": "--config"}
+    },
+    {
+      "id": "local_dry_run",
+      "label": "Preview jobs without running them",
+      "control": "checkbox",
+      "section": "essential",
+      "targets": ["local"],
+      "help": "Build and print the complete planned DAG without executing pipeline jobs. Keep this enabled for every new configuration.",
+      "default": true,
+      "output": {"kind": "cli", "name": "--dry-run", "emit": "always"}
+    },
+    {
+      "id": "cores",
+      "label": "Available CPU cores",
+      "control": "number",
+      "section": "essential",
+      "targets": ["local"],
+      "help": "Set the workflow-wide CPU concurrency budget; it controls scheduling and elapsed time. The default 18 meets the thalamus P3 tractography profile (tckgen.profile: p3_native_union_stop), which plan and run refuse with fewer cores. Lower it only for configurations without that profile.",
+      "default": 18,
+      "min": 1,
+      "integer": true,
+      "output": {"kind": "cli", "name": "--cores", "emit": "always"}
+    },
+    {
+      "id": "memory_mb",
+      "label": "Scheduling memory budget (MiB)",
+      "control": "number",
+      "section": "advanced",
+      "targets": ["local"],
+      "help": "Optionally constrain concurrent rules by total scheduling memory. Leave empty to let Snakemake use the configured rule estimates.",
+      "default": "",
+      "placeholder": "15000",
+      "min": 1,
+      "integer": true,
+      "output": {"kind": "cli", "name": "--memory-mb"}
+    },
+    {
+      "id": "debug",
+      "label": "Show launcher diagnostics",
+      "control": "checkbox",
+      "section": "advanced",
+      "targets": ["local"],
+      "help": "Print the resolved configuration, profile, enabled stages, phase-encoding pair, and other diagnostics before Snakemake starts.",
+      "default": false,
+      "output": {"kind": "cli", "name": "--debug"}
+    },
+    {
+      "id": "profile",
+      "label": "Custom Snakemake profile",
+      "control": "path",
+      "section": "advanced",
+      "targets": ["local"],
+      "help": "Replace the bundled CPU profile with a reviewed profile directory. Accelerator profiles and GPU counts must be selected explicitly.",
+      "default": "",
+      "placeholder": "profiles/singularity/cpu",
+      "output": {"kind": "cli", "name": "--profile"}
+    },
+    {
+      "id": "local_seed_output_dir",
+      "label": "Previous local output tree",
+      "control": "path",
+      "section": "advanced",
+      "targets": ["local"],
+      "help": "Copy a trusted previous subject-output tree into the configured output path before planning or resuming the workflow.",
+      "default": "",
+      "placeholder": "/data/results/previous_run",
+      "output": {"kind": "cli", "name": "--seed-output-dir"}
+    },
+    {
+      "id": "local_touch_then_run",
+      "label": "Reconcile timestamps, then run missing work",
+      "control": "checkbox",
+      "section": "advanced",
+      "targets": ["local"],
+      "help": "Mark trusted existing outputs current, then execute only missing work. Disable preview and verify the seed destination first.",
+      "default": false,
+      "output": {"kind": "cli", "name": "--touch-then-run"}
+    },
+    {
+      "id": "cluster_subjects",
+      "label": "Subjects",
+      "control": "text",
+      "section": "essential",
+      "targets": ["cluster"],
+      "requiredFor": ["cluster"],
+      "help": "Subject labels separated by commas or spaces, or all for every subject under input_path. The submitter rejects a run without this value.",
+      "placeholder": "all",
+      "output": {"kind": "cli", "name": "--subjects"}
+    },
+    {
+      "id": "cluster_batch_size",
+      "label": "Subjects per job",
+      "control": "number",
+      "section": "essential",
+      "targets": ["cluster"],
+      "help": "Number of subjects in each scheduler job. Leave this empty to put all selected subjects in one job.",
+      "placeholder": "15",
+      "min": 1,
+      "integer": true,
+      "output": {"kind": "cli", "name": "--batch-size"}
+    },
+    {
+      "id": "cluster_plan",
+      "label": "Plan job",
+      "control": "checkbox",
+      "section": "essential",
+      "targets": ["cluster"],
+      "help": "Submit a planning job that runs neurosnake plan with the plan resources and walltime from the site file, instead of a run job.",
+      "output": {"kind": "cli", "name": "--plan"}
+    },
+    {
+      "id": "cluster_preview",
+      "label": "Preview batches without submitting",
+      "control": "checkbox",
+      "section": "essential",
+      "targets": ["cluster"],
+      "help": "Print the batch plan and each submit command. Nothing is written to the output tree and nothing is submitted to the scheduler.",
+      "output": {"kind": "cli", "name": "--preview"}
+    },
+    {
+      "id": "cluster_hook",
+      "label": "Per-subject hook",
+      "control": "text",
+      "section": "advanced",
+      "targets": ["cluster"],
+      "help": "Staging hook for each subject: a name for cluster/hooks/NAME.sh, or a path to a hook file. Leave this empty to copy each subject folder as it is.",
+      "placeholder": "NAME or FILE",
+      "output": {"kind": "cli", "name": "--hook"}
+    },
+    {
+      "id": "cluster_boundary",
+      "label": "Execution boundary",
+      "control": "text",
+      "section": "advanced",
+      "targets": ["cluster"],
+      "help": "Name of an execution_scope boundary to complete, for example registered_masks. Leave this empty to build the full configured output set.",
+      "placeholder": "registered_masks",
+      "output": {"kind": "cli", "name": "--boundary"}
+    },
+    {
+      "id": "cluster_resume_from",
+      "label": "Resume from output directory",
+      "control": "path",
+      "section": "advanced",
+      "targets": ["cluster"],
+      "help": "Existing output directory to seed into each job before the run. Each job touches the seeded outputs so that only missing work runs.",
+      "placeholder": "/data/results/previous_run",
+      "output": {"kind": "cli", "name": "--resume-from"}
+    },
+    {
+      "id": "cluster_seed_dirs",
+      "label": "Seed only these output directories",
+      "control": "text",
+      "section": "advanced",
+      "targets": ["cluster"],
+      "help": "Comma-separated output directories to seed from the resume source. Leave this empty to seed every output directory. Needs a resume source.",
+      "placeholder": "dwi,masks",
+      "output": {"kind": "cli", "name": "--seed-dirs"}
+    },
+    {
+      "id": "cluster_rerun_mrtrix",
+      "label": "Rerun MRtrix tractography",
+      "control": "checkbox",
+      "section": "advanced",
+      "targets": ["cluster"],
+      "help": "Delete the seeded MRtrix tractography outputs so the jobs rerun them. Needs a resume source.",
+      "output": {"kind": "cli", "name": "--rerun-mrtrix"}
+    },
+    {
+      "id": "cluster_touch_only",
+      "label": "Mark seeded outputs current only",
+      "control": "checkbox",
+      "section": "advanced",
+      "targets": ["cluster"],
+      "help": "Mark the seeded outputs current without running the pipeline. Needs a resume source.",
+      "output": {"kind": "cli", "name": "--touch-only"}
+    },
+    {
+      "id": "cluster_seed_scope",
+      "label": "Seed scope",
+      "control": "text",
+      "section": "advanced",
+      "targets": ["cluster"],
+      "help": "Set pre_tractography to seed everything before tractography from the resume source and recompute tractography and target parcellation; use it after a stopped job. Leave this empty to seed every output directory. Needs a resume source and cannot be combined with a list of seed directories.",
+      "placeholder": "pre_tractography",
+      "output": {
+        "kind": "cli",
+        "name": "--seed-scope"
+      }
+    },
+    {
+      "id": "cluster_incremental_copyback_minutes",
+      "label": "Incremental copy-back interval (minutes)",
+      "control": "number",
+      "section": "advanced",
+      "targets": ["cluster"],
+      "help": "While the pipeline runs, copy the outputs of finished jobs to the output directory every N minutes, so a stopped job loses only running work. Leave this empty for the default of 30; 0 turns it off.",
+      "placeholder": "30",
+      "min": 0,
+      "integer": true,
+      "output": {
+        "kind": "cli",
+        "name": "--incremental-copyback-minutes"
+      }
+    },
+    {
+      "id": "cluster_no_input_audit",
+      "label": "Skip the input audit",
+      "control": "checkbox",
+      "section": "advanced",
+      "targets": ["cluster"],
+      "help": "Skip the audit of raw inputs that each job runs before staging. Leave this off: the audit stops a subject that cannot be processed within seconds instead of after hours.",
+      "output": {
+        "kind": "cli",
+        "name": "--no-input-audit"
+      }
+    },
+    {
+      "id": "cluster_fail_on_skip",
+      "label": "Fail the job when a subject is skipped",
+      "control": "checkbox",
+      "section": "advanced",
+      "targets": ["cluster"],
+      "help": "A subject whose input cannot be processed (for example phase-encoding series of unequal length) is skipped with a warning and a record in .neurosnake/skipped_subjects.json, and the job continues. With this option the other subjects are still processed, then the job ends with exit status 65. Without it only a job with no subject left ends with 65.",
+      "output": {
+        "kind": "cli",
+        "name": "--fail-on-skip"
+      }
+    },
+    {
+      "id": "cluster_cpus",
+      "label": "CPUs per job",
+      "control": "number",
+      "section": "advanced",
+      "targets": ["cluster"],
+      "help": "CPUs requested per scheduler job. Leave this empty so the site file value applies. The thalamus P3 profile (tckgen.profile: p3_native_union_stop) needs 20 or more; submit.sh refuses fewer.",
+      "min": 1,
+      "integer": true,
+      "output": {"kind": "cli", "name": "--cpus"}
+    },
+    {
+      "id": "cluster_mem_gb",
+      "label": "Memory per job (GB)",
+      "control": "number",
+      "section": "advanced",
+      "targets": ["cluster"],
+      "help": "Memory requested per scheduler job, in GB. Leave this empty so the site file value applies.",
+      "min": 1,
+      "integer": true,
+      "output": {"kind": "cli", "name": "--mem-gb"}
+    },
+    {
+      "id": "cluster_scratch_gb",
+      "label": "Scratch per job (GB)",
+      "control": "number",
+      "section": "advanced",
+      "targets": ["cluster"],
+      "help": "Scratch space requested per scheduler job, in GB. Leave this empty so the site file value applies.",
+      "min": 1,
+      "integer": true,
+      "output": {"kind": "cli", "name": "--scratch-gb"}
+    },
+    {
+      "id": "cluster_gpus",
+      "label": "GPUs per job",
+      "control": "number",
+      "section": "advanced",
+      "targets": ["cluster"],
+      "help": "GPUs requested per scheduler job. Leave empty to use the site file value; set 0 for no GPU.",
+      "min": 0,
+      "integer": true,
+      "output": {"kind": "cli", "name": "--gpus"}
+    },
+    {
+      "id": "cluster_walltime",
+      "label": "Walltime per job",
+      "control": "text",
+      "section": "advanced",
+      "targets": ["cluster"],
+      "help": "Walltime requested per scheduler job, in the format your scheduler accepts. Leave this empty to use the site file value.",
+      "placeholder": "hh:mm:ss",
+      "output": {"kind": "cli", "name": "--walltime"}
+    },
+    {
+      "id": "cluster_output",
+      "label": "Output directory override",
+      "control": "path",
+      "section": "advanced",
+      "targets": ["cluster"],
+      "help": "Absolute output_path for this submission; copy-back writes results here. Leave this empty to keep the output_path from the study configuration.",
+      "placeholder": "/data/results/run",
+      "output": {"kind": "cli", "name": "--output"}
+    },
+    {
+      "id": "cluster_site",
+      "label": "Site file",
+      "control": "path",
+      "section": "advanced",
+      "targets": ["cluster"],
+      "help": "Site file with scheduler, queue and resource settings. Leave this empty to use $NEUROSNAKE_SITE, or the default site file under the home directory.",
+      "placeholder": "/path/to/site.sh",
+      "output": {"kind": "cli", "name": "--site"}
+    }
+  ]
+}

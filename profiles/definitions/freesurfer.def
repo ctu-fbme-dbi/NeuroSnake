@@ -1,0 +1,259 @@
+Bootstrap: docker
+From: ubuntu:22.04
+
+%arguments
+    FREESURFER_VERSION=8.1.0
+    FREESURFER_DEB=download
+    FSL_VERSION=6.0.7.22
+
+%labels
+    Author NeuroSnake
+    Description FreeSurfer with FSL and MATLAB Runtime 2019
+    org.neurosnake.component freesurfer-with-fsl
+    org.neurosnake.freesurfer.requested-version {{ FREESURFER_VERSION }}
+    org.neurosnake.fsl.requested-version {{ FSL_VERSION }}
+
+%post
+    # Prevent interactive prompts during installation
+    export DEBIAN_FRONTEND=noninteractive
+    export TZ=Etc/UTC
+
+    # Update and install dependencies
+    apt-get update && apt-get install -y \
+        bc \
+        ca-certificates \
+        csh \
+        curl \
+        dc \
+        file \
+        gettext \
+        language-pack-en \
+        libfontconfig1 \
+        libfreetype6 \
+        libgl1-mesa-dev \
+        libgl1-mesa-glx \
+        libglib2.0-0 \
+        libglu1-mesa \
+        libgomp1 \
+        libice6 \
+        libjpeg62 \
+        libmd0 \
+        libncurses5 \
+        libpcre2-16-0 \
+        libpng16-16 \
+        libsm6 \
+        libx11-6 \
+        libx11-xcb1 \
+        libxcb-icccm4 \
+        libxcb-image0 \
+        libxcb-keysyms1 \
+        libxcb-render-util0 \
+        libxcb-render0 \
+        libxcb-shape0 \
+        libxcb-util1 \
+        libxcb-xinerama0 \
+        libxcb-xinput0 \
+        libxcb-xkb1 \
+        libxcursor1 \
+        libxext6 \
+        libxfixes3 \
+        libxft2 \
+        libxi6 \
+        libxinerama1 \
+        libxkbcommon-x11-0 \
+        libxkbcommon0 \
+        libxmu6 \
+        libxrandr2 \
+        libxrender1 \
+        libxss1 \
+        libxt6 \
+        libxxf86vm1 \
+        perl \
+        python3 \
+        python3-pip \
+        tcsh \
+        unzip \
+        wget \
+        x11-apps \
+        xorg \
+        xorg-dev \
+        xserver-xorg-dev \
+        xterm \
+        xvfb \
+        && apt-get clean \
+        && rm -rf /var/lib/apt/lists/*
+
+    # Install the FreeSurfer Ubuntu 22 package of FREESURFER_VERSION. The value
+    # latest selects the newest stable release; FREESURFER_DEB may point to a
+    # bind-mounted cached package instead of downloading it again.
+    requested_freesurfer='{{ FREESURFER_VERSION }}'
+    if [ "$requested_freesurfer" = "latest" ]; then
+        resolved_freesurfer="$(
+            curl -fsSL https://surfer.nmr.mgh.harvard.edu/ftp/dist/freesurfer/ \
+                | grep -oE 'href="[0-9]+\.[0-9]+\.[0-9]+/' \
+                | sed -E 's/href="([^/]+)\/$/\1/' \
+                | sort -V \
+                | tail -n1
+        )"
+    else
+        resolved_freesurfer="$requested_freesurfer"
+    fi
+    case "$resolved_freesurfer" in
+        ""|*[!0-9.]*)
+            echo "ERROR: FREESURFER_VERSION must resolve to a numeric stable release" >&2
+            exit 1
+            ;;
+    esac
+    freesurfer_deb='{{ FREESURFER_DEB }}'
+    if [ "$freesurfer_deb" = "download" ]; then
+        curl -fL --retry 3 -o /tmp/freesurfer.deb \
+            "https://surfer.nmr.mgh.harvard.edu/ftp/dist/freesurfer/$resolved_freesurfer/freesurfer_ubuntu22-${resolved_freesurfer}_amd64.deb"
+    else
+        cp "$freesurfer_deb" /tmp/freesurfer.deb
+    fi
+    if ! dpkg -i /tmp/freesurfer.deb; then
+        apt-get update
+        apt-get install -f -y
+    fi
+    rm /tmp/freesurfer.deb
+
+    freesurfer_home="/usr/local/freesurfer/$resolved_freesurfer"
+    test -x "$freesurfer_home/bin/recon-all"
+    ln -s "$freesurfer_home" /usr/local/freesurfer/current
+    export FREESURFER_HOME=/usr/local/freesurfer/current
+
+    # -------------------------------------------
+    # Install FSL
+    # -------------------------------------------
+    requested_fsl='{{ FSL_VERSION }}'
+    case "$requested_fsl" in
+        latest) ;;
+        *[!0-9.]*)
+            echo "ERROR: FSL_VERSION must be latest or a numeric release" >&2
+            exit 1
+            ;;
+    esac
+    echo "Installing FSL request: $requested_fsl ..."
+
+    # Download and run FSL installer
+    wget -q https://fsl.fmrib.ox.ac.uk/fsldownloads/fslconda/releases/fslinstaller.py
+    if [ "$requested_fsl" = "latest" ]; then
+        python3 fslinstaller.py -d /usr/local/fsl --skip_registration
+    else
+        python3 fslinstaller.py -d /usr/local/fsl -V "$requested_fsl" --skip_registration
+    fi
+    resolved_fsl="$(tr -d '[:space:]' < /usr/local/fsl/etc/fslversion)"
+    if [ "$requested_fsl" != "latest" ] && [ "$resolved_fsl" != "$requested_fsl" ]; then
+        echo "ERROR: requested FSL $requested_fsl but installed $resolved_fsl" >&2
+        exit 1
+    fi
+    rm fslinstaller.py
+
+    # -------------------------------------------
+    # Install MATLAB Runtime 2019b (v97)
+    # -------------------------------------------
+    echo "Installing MATLAB Runtime 2019b..."
+
+    mkdir -p /tmp/mcr_install
+    cd /tmp/mcr_install
+
+    # Download MATLAB Runtime 2019b for Linux
+    wget -q https://ssd.mathworks.com/supportfiles/downloads/R2019b/Release/9/deployment_files/installer/complete/glnxa64/MATLAB_Runtime_R2019b_Update_9_glnxa64.zip
+
+    unzip -q MATLAB_Runtime_R2019b_Update_9_glnxa64.zip
+    ./install -mode silent -agreeToLicense yes -destinationFolder /usr/local/MATLAB/MATLAB_Runtime
+
+    # Verify MCR installation succeeded
+    if [ ! -d /usr/local/MATLAB/MATLAB_Runtime/v97 ]; then
+        echo "ERROR: MATLAB Runtime installation failed - v97 directory not found" >&2
+        exit 1
+    fi
+
+    # Cleanup
+    cd /
+    rm -rf /tmp/mcr_install
+
+    # Create license placeholder directory for FreeSurfer
+    mkdir -p "$FREESURFER_HOME/license"
+
+    # Create MCR cache directory (MCR requires a writable cache at runtime)
+    mkdir -p /opt/mcr_cache
+
+    # Link MATLAB Runtime to where FreeSurfer expects it
+    ln -sf /usr/local/MATLAB/MATLAB_Runtime/v97 "$FREESURFER_HOME/MCRv97"
+
+    mkdir -p /opt/neurosnake
+    printf '%s\n' "$requested_freesurfer" > /opt/neurosnake/freesurfer-requested-version
+    printf '%s\n' "$resolved_freesurfer" > /opt/neurosnake/freesurfer-resolved-version
+    printf '%s\n' "$requested_fsl" > /opt/neurosnake/fsl-requested-version
+    printf '%s\n' "$resolved_fsl" > /opt/neurosnake/fsl-resolved-version
+
+%environment
+    # FreeSurfer environment
+    export FREESURFER_HOME=/usr/local/freesurfer/current
+    export FREESURFER=/usr/local/freesurfer/current
+    export SUBJECTS_DIR=$FREESURFER_HOME/subjects
+    export PATH=$FREESURFER_HOME/bin:$PATH
+    export FS_LICENSE=$FREESURFER_HOME/license/license.txt
+    export LOCAL_DIR=$FREESURFER_HOME/local
+    export FSFAST_HOME=$FREESURFER_HOME/fsfast
+    export MINC_BIN_DIR=$FREESURFER_HOME/mni/bin
+    export MINC_LIB_DIR=$FREESURFER_HOME/mni/lib
+    export MNI_DIR=$FREESURFER_HOME/mni
+    export MNI_DATAPATH=$FREESURFER_HOME/mni/data
+    export PERL5LIB=$FREESURFER_HOME/mni/share/perl5
+    export MNI_PERL5LIB=$FREESURFER_HOME/mni/share/perl5
+
+    # FSL environment
+    export FSLDIR=/usr/local/fsl
+    export PATH=$FSLDIR/bin:$PATH
+    export FSLOUTPUTTYPE=NIFTI_GZ
+
+    # MATLAB Runtime 2019b environment
+    export MCR_HOME=/usr/local/MATLAB/MATLAB_Runtime/v97
+    export MCR_CACHE_ROOT=/tmp/mcr_cache
+    export MCR_INHIBIT_CTF_LOCK=1
+    export LD_LIBRARY_PATH=$MCR_HOME/runtime/glnxa64:$MCR_HOME/bin/glnxa64:$MCR_HOME/sys/os/glnxa64:$MCR_HOME/sys/java/jre/glnxa64/jre/lib/amd64/native_threads:$MCR_HOME/sys/java/jre/glnxa64/jre/lib/amd64/server:$MCR_HOME/sys/java/jre/glnxa64/jre/lib/amd64:$MCR_HOME/extern/bin/glnxa64:$LD_LIBRARY_PATH
+
+%runscript
+    echo "FreeSurfer + FSL + MATLAB Runtime 2019b Container"
+    echo "FreeSurfer: $FREESURFER_HOME"
+    echo "FSL: $FSLDIR"
+    echo "MATLAB Runtime: $MCR_HOME"
+    echo ""
+    echo "Note: You need to bind your FreeSurfer license file:"
+    echo "  singularity run -B /path/to/license.txt:\$FS_LICENSE freesurfer.sif"
+    # Ensure MCR cache directory exists and is writable at runtime
+    mkdir -p "${MCR_CACHE_ROOT:-/tmp/mcr_cache}"
+    exec "$@"
+
+%test
+    test -x /usr/local/freesurfer/current/bin/recon-all
+    test -x /usr/local/freesurfer/current/bin/mri_synthstrip
+    test -x /usr/local/fsl/bin/probtrackx2_gpu
+    test "$(cat /opt/neurosnake/freesurfer-resolved-version)" = \
+        "$(basename "$(readlink -f /usr/local/freesurfer/current)")"
+    test "$(cat /opt/neurosnake/fsl-resolved-version)" = \
+        "$(tr -d '[:space:]' < /usr/local/fsl/etc/fslversion)"
+
+%help
+    This container includes:
+    - FreeSurfer 8.1.0 (default)
+    - FSL 6.0.7.22 (default)
+    - MATLAB Runtime 2019b (v97)
+
+    Usage:
+    1. Build the pinned releases:
+       apptainer build --fakeroot freesurfer.sif freesurfer.def
+
+       Or freeze exact releases:
+       apptainer build --fakeroot --build-arg FREESURFER_VERSION=8.2.0 --build-arg FSL_VERSION=6.0.7.22 freesurfer.sif freesurfer.def
+
+       Set FREESURFER_DEB=/mnt/freesurfer.deb and bind /mnt to reuse a cached
+       package instead of downloading the selected release.
+
+    2. Run with license file:
+       singularity exec -B /path/to/license.txt:/usr/local/freesurfer/license/license.txt freesurfer.sif recon-all --help
+
+    3. Interactive shell:
+       singularity shell -B /path/to/license.txt:/usr/local/freesurfer/license/license.txt freesurfer.sif
