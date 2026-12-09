@@ -267,6 +267,22 @@ def test_default_container_runtime_is_apptainer(tmp_path):
     assert result.stdout == "apptainer"
 
 
+SYSTEM_BIN_DIRS = ("/usr/local/bin", "/usr/bin", "/bin")
+
+
+def _link_executables_except(destination: Path, directories, excluded: str) -> Path:
+    """Link the entries of ``directories`` into ``destination``, first one wins as on PATH."""
+    destination.mkdir()
+    for directory in map(Path, directories):
+        if not directory.is_dir():
+            continue
+        for entry in directory.iterdir():
+            link = destination / entry.name
+            if entry.name != excluded and not os.path.lexists(link):
+                link.symlink_to(entry)
+    return destination
+
+
 def test_singularity_site_is_shimmed_as_apptainer_inside_scratch(job, tmp_path):
     job.site.write_text(SITE.format(scratch=job.scratch).replace(
         "SITE_CONTAINER_RUNTIME=apptainer", "SITE_CONTAINER_RUNTIME=singularity"
@@ -282,9 +298,13 @@ def test_singularity_site_is_shimmed_as_apptainer_inside_scratch(job, tmp_path):
     for entry in FAKES.iterdir():
         if entry.name != "apptainer":
             (fakes_bin / entry.name).symlink_to(entry)
-    path = os.pathsep.join(
-        [str(runtime_bin), str(fakes_bin), str(Path(sys.executable).parent), "/usr/local/bin", "/usr/bin", "/bin"]
-    )
+    # A host with Apptainer installed would also suppress the shim, so the
+    # system directories are linked without their apptainer.
+    python_bin = Path(sys.executable).parent
+    if (python_bin / "apptainer").exists():
+        pytest.skip(f"{python_bin} holds an apptainer, so the shim cannot be exercised")
+    system_bin = _link_executables_except(tmp_path / "system_bin", SYSTEM_BIN_DIRS, "apptainer")
+    path = os.pathsep.join([str(runtime_bin), str(fakes_bin), str(python_bin), str(system_bin)])
 
     result = job.run(mode="run", env={"PATH": path}, job={})
 
