@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -67,3 +68,16 @@ def test_every_environment_dependency_is_exactly_pinned():
     assert specs, "environment.yaml lists no dependencies"
     unpinned = [spec for spec in specs if not EXACT_PIN.match(spec)]
     assert unpinned == []
+
+
+def test_package_metadata_pins_the_snakemake_of_the_environment():
+    """The conda package of Snakemake reports version 0.0.0 to pip.
+
+    A range in pyproject.toml therefore makes ``pip install -e .`` replace the pinned
+    Snakemake with the newest release of that range. An exact pin keeps it.
+    """
+    pinned = [spec.split("=")[1] for spec in _environment_specs() if spec.startswith("snakemake=")]
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    declared = [spec for spec in project["dependencies"] if spec.startswith("snakemake")]
+    assert len(pinned) == 1
+    assert declared == [f"snakemake=={pinned[0]}"]

@@ -35,10 +35,9 @@ python -m pip install -e .          # add ".[docs]" for the documentation build
 neurosnake --version
 ```
 
-This route resolves the newest Snakemake allowed by the declared range
-(`>=9.11.6,<10`), not the 9.11.6 of `environment.yaml`. With it the synthetic demo plan
-(66 jobs fast, 256 jobs full) and the fault-injection run were checked; container
-execution was not. Differences from the conda environment:
+This route installs the same Snakemake as `environment.yaml` (9.11.6). The synthetic
+demo plan (66 jobs fast, 256 jobs full) and the fault-injection run were checked on it;
+container execution was not. Differences from the conda environment:
 
 - `pandas`, `scikit-learn`, `seaborn`, `nilearn` and `streamlit` are not installed;
   only the analysis scripts under `workflow/analyzes/` import them, so
