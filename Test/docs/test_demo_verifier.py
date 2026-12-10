@@ -2058,10 +2058,30 @@ def test_audit_summary_refuses_when_a_check_is_missing_from_verification(tmp_pat
     assert not (built.run_dir / "demo_audit_summary.md").exists()
 
 
-def test_audit_summary_refuses_when_verification_is_older_than_an_input(tmp_path, phantom_dir):
+def test_audit_summary_refuses_when_an_input_changed_after_verification(tmp_path, phantom_dir):
     built = _verified(tmp_path, phantom_dir)
     later = time.time() + 3600
     os.utime(built.run_dir / "containers.json", (later, later))
+    assert _audit(phantom_dir, built) == 2
+    assert not (built.run_dir / "demo_audit_summary.json").exists()
+
+
+def test_audit_summary_accepts_an_unchanged_input_dated_after_verification(tmp_path, phantom_dir):
+    # A wall clock set back between writing an input and verification.json (seen on
+    # WSL2) dates the input after verification.json although nothing changed since.
+    built = build_tree(tmp_path, phantom_dir)
+    later = time.time() + 3600
+    os.utime(built.run_dir / "containers.json", (later, later))
+    assert _run_main(phantom_dir, built) in (0, 1)
+    assert _audit(phantom_dir, built) == 0
+
+
+def test_audit_summary_refuses_a_verification_without_recorded_input_times(tmp_path, phantom_dir):
+    built = _verified(tmp_path, phantom_dir)
+    path = built.run_dir / "verification.json"
+    report = json.loads(path.read_text(encoding="utf-8"))
+    report.pop("input_mtimes_ns", None)
+    path.write_text(json.dumps(report), encoding="utf-8")
     assert _audit(phantom_dir, built) == 2
     assert not (built.run_dir / "demo_audit_summary.json").exists()
 

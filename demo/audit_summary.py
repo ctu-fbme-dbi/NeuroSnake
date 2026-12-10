@@ -8,7 +8,9 @@ outputs, find_the_biggest_parity.json, and verification.json, then writes:
 
 Every number is computed directly from on-disk artifacts; none is typed by hand.
 Run verify_demo.py first. The summary refuses to run when verification.json
-lacks a profile check or is older than an input it summarises.
+lacks a profile check, or when an input it summarises changed after
+verification (its modification time differs from the one verification.json
+recorded).
 """
 
 from __future__ import annotations
@@ -48,6 +50,9 @@ from verify_demo import (  # noqa: E402
     Job,
     VerificationError,
     fsl_zone1_contrast,
+    input_mtimes,
+    mrtrix_p3_seed_maps_path,
+    summarised_inputs,
     zone1_contrast,
 )
 
@@ -162,20 +167,10 @@ def _bundle_counts(demo: Demo, hemisphere: str, backend: str = ALGORITHM) -> dic
     }
 
 
-def _mrtrix_p3_seed_maps_path(demo: Demo, hemisphere: str, backend: str = ALGORITHM) -> Path:
-    return (
-        demo.subject_dir
-        / "mrtrix_tract_ct"
-        / f"{hemisphere}_{backend}_competitive_weight-unit"
-        / "p3_postanalysis"
-        / "seed_maps.npz"
-    )
-
-
 def _load_mrtrix_p3_seed_maps(
     demo: Demo, hemisphere: str, backend: str = ALGORITHM
 ) -> dict[str, object] | None:
-    npz_path = _mrtrix_p3_seed_maps_path(demo, hemisphere, backend)
+    npz_path = mrtrix_p3_seed_maps_path(demo, hemisphere, backend)
     if not npz_path.is_file():
         return None
     with np.load(npz_path) as archive:
@@ -771,27 +766,6 @@ def render_runtime_and_storage_markdown(rt: Mapping[str, object]) -> str:
     return "\n".join(lines)
 
 
-def _summarised_inputs(demo: Demo) -> list[Path]:
-    inputs = [
-        *demo.run_files(),
-        demo.run_dir / "find_the_biggest_parity.json",
-        demo.demo_dir / "phantom_manifest.json",
-    ]
-    for backend in demo.backends:
-        for hemisphere in HEMISPHERES:
-            inputs += demo.required_files(hemisphere, backend)
-            if demo.profile == "full":
-                res = demo.mrtrix_ct_results(hemisphere, backend)
-                nifti = res / "nifti"
-                inputs.append(res / "compartment_voxels_manifest.tsv")
-                inputs.append(nifti / f"{hemisphere}_compartments_indexed_voxels.nii.gz")
-                inputs += [nifti / f"{hemisphere}_{t}_raw.nii.gz" for t in demo.targets]
-                p3_npz = _mrtrix_p3_seed_maps_path(demo, hemisphere, backend)
-                if p3_npz.is_file():
-                    inputs.append(p3_npz)
-    return inputs
-
-
 def _detect_profile(run_dir: Path, explicit_profile: str | None) -> str:
     if explicit_profile is not None:
         return explicit_profile
@@ -821,13 +795,16 @@ def _verification(demo: Demo, run_dir: Path) -> dict:
     missing = [name for name in expected_names if name not in names]
     if missing:
         raise VerificationError(f"{path} lacks check(s) {missing}; re-run verify_demo.py")
-    inputs = _summarised_inputs(demo)
-    absent = [p for p in inputs if not p.is_file()]
+    absent = [p for p in summarised_inputs(demo) if not p.is_file()]
     if absent:
         raise VerificationError(f"summary input missing: {absent[0]}")
-    newest = max(inputs, key=lambda p: p.stat().st_mtime_ns)
-    if path.stat().st_mtime_ns < newest.stat().st_mtime_ns:
-        raise VerificationError(f"{path} is older than {newest}; re-run verify_demo.py")
+    recorded = report.get("input_mtimes_ns")
+    if not isinstance(recorded, dict) or not recorded:
+        raise VerificationError(f"{path} records no input modification times; re-run verify_demo.py")
+    current = input_mtimes(demo)
+    changed = sorted(key for key in current.keys() | recorded.keys() if current.get(key) != recorded.get(key))
+    if changed:
+        raise VerificationError(f"{changed[0]} changed after {path} was written; re-run verify_demo.py")
     return report
 
 

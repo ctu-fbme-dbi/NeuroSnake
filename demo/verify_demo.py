@@ -2131,6 +2131,59 @@ def verify(
     return [_run_check(name, check, demo) for name, check in checks]
 
 
+def mrtrix_p3_seed_maps_path(demo: Demo, hemisphere: str, backend: str = ALGORITHM) -> Path:
+    return (
+        demo.subject_dir
+        / "mrtrix_tract_ct"
+        / f"{hemisphere}_{backend}_competitive_weight-unit"
+        / "p3_postanalysis"
+        / "seed_maps.npz"
+    )
+
+
+def summarised_inputs(demo: Demo) -> list[Path]:
+    """The files audit_summary.py reads; verification.json records their modification times."""
+    inputs = [
+        *demo.run_files(),
+        demo.run_dir / "find_the_biggest_parity.json",
+        demo.demo_dir / "phantom_manifest.json",
+    ]
+    for backend in demo.backends:
+        for hemisphere in HEMISPHERES:
+            inputs += demo.required_files(hemisphere, backend)
+            if demo.profile == "full":
+                res = demo.mrtrix_ct_results(hemisphere, backend)
+                nifti = res / "nifti"
+                inputs.append(res / "compartment_voxels_manifest.tsv")
+                inputs.append(nifti / f"{hemisphere}_compartments_indexed_voxels.nii.gz")
+                inputs += [nifti / f"{hemisphere}_{t}_raw.nii.gz" for t in demo.targets]
+                p3_npz = mrtrix_p3_seed_maps_path(demo, hemisphere, backend)
+                if p3_npz.is_file():
+                    inputs.append(p3_npz)
+    return inputs
+
+
+def input_mtimes(demo: Demo) -> dict[str, int]:
+    """st_mtime_ns of each existing summarised input, keyed by its path under the subject, run or demo directory.
+
+    The audit compares these values for equality. It does not compare them with
+    the time of verification.json, because a wall clock set back between two
+    writes (WSL2 does this) would date an unchanged input after the report.
+    """
+    roots = (("output", demo.subject_dir), ("run", demo.run_dir), ("demo", demo.demo_dir))
+    record: dict[str, int] = {}
+    for path in summarised_inputs(demo):
+        if not path.is_file():
+            continue
+        key = str(path)
+        for label, root in roots:
+            if path.is_relative_to(root):
+                key = f"{label}/{path.relative_to(root).as_posix()}"
+                break
+        record[key] = path.stat().st_mtime_ns
+    return record
+
+
 def write_report(
     run_dir: Path,
     demo_dir: Path,
@@ -2140,8 +2193,13 @@ def write_report(
     profile: str = "fast",
 ) -> dict:
     overall = "PASS" if all(result.passed for result in results) else "FAIL"
+    try:
+        mtimes = input_mtimes(Demo(demo_dir, output_root, run_dir, subject, profile=profile))
+    except (VerificationError, KeyError, TypeError, ValueError, OSError):
+        mtimes = {}
     report = {
         "schema_version": SCHEMA_VERSION,
+        "input_mtimes_ns": mtimes,
         "profile": profile,
         "active_backends": list(PROFILE_BACKENDS[profile]),
         "synthetic": True,
