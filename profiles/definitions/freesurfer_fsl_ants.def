@@ -145,16 +145,17 @@ From: ubuntu:22.04
     esac
     freesurfer_deb='{{ FREESURFER_DEB }}'
     if [ "$freesurfer_deb" = "download" ]; then
-        curl -fL --retry 3 -o /tmp/freesurfer.deb \
+        # /opt, not /tmp: an unprivileged build sees the host /tmp and its quota.
+        curl -fL --retry 3 -o /opt/freesurfer.deb \
             "https://surfer.nmr.mgh.harvard.edu/pub/dist/freesurfer/$resolved_freesurfer/freesurfer_ubuntu22-${resolved_freesurfer}_amd64.deb"
-        freesurfer_deb=/tmp/freesurfer.deb
+        freesurfer_deb=/opt/freesurfer.deb
     fi
 
     # Install FreeSurfer from the resolved .deb payload.
     # The package does not need maintainer scripts in a container, and direct
     # extraction is more robust than dpkg -i inside fakeroot/container builds.
     dpkg-deb -x "$freesurfer_deb" /
-    rm -f /tmp/freesurfer.deb
+    rm -f /opt/freesurfer.deb
 
     apt-get clean && rm -rf /var/lib/apt/lists/*
 

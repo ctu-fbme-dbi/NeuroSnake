@@ -106,16 +106,17 @@ From: ubuntu:22.04
     esac
     freesurfer_deb='{{ FREESURFER_DEB }}'
     if [ "$freesurfer_deb" = "download" ]; then
-        curl -fL --retry 3 -o /tmp/freesurfer.deb \
+        # /opt, not /tmp: an unprivileged build sees the host /tmp and its quota.
+        curl -fL --retry 3 -o /opt/freesurfer.deb \
             "https://surfer.nmr.mgh.harvard.edu/pub/dist/freesurfer/$resolved_freesurfer/freesurfer_ubuntu22-${resolved_freesurfer}_amd64.deb"
     else
-        cp "$freesurfer_deb" /tmp/freesurfer.deb
+        cp "$freesurfer_deb" /opt/freesurfer.deb
     fi
-    if ! dpkg -i /tmp/freesurfer.deb; then
+    if ! dpkg -i /opt/freesurfer.deb; then
         apt-get update
         apt-get install -f -y
     fi
-    rm /tmp/freesurfer.deb
+    rm /opt/freesurfer.deb
 
     freesurfer_home="/usr/local/freesurfer/$resolved_freesurfer"
     test -x "$freesurfer_home/bin/recon-all"
@@ -154,8 +155,9 @@ From: ubuntu:22.04
     # -------------------------------------------
     echo "Installing MATLAB Runtime 2019b..."
 
-    mkdir -p /tmp/mcr_install
-    cd /tmp/mcr_install
+    # Use /opt/mcr_install — /tmp is bind-mounted from the host and subject to quota
+    mkdir -p /opt/mcr_install
+    cd /opt/mcr_install
 
     # Download MATLAB Runtime 2019b for Linux
     wget -q https://ssd.mathworks.com/supportfiles/downloads/R2019b/Release/9/deployment_files/installer/complete/glnxa64/MATLAB_Runtime_R2019b_Update_9_glnxa64.zip
@@ -171,7 +173,7 @@ From: ubuntu:22.04
 
     # Cleanup
     cd /
-    rm -rf /tmp/mcr_install
+    rm -rf /opt/mcr_install
 
     # Create license placeholder directory for FreeSurfer
     mkdir -p "$FREESURFER_HOME/license"

@@ -246,3 +246,18 @@ def test_freesurfer_definitions_download_from_the_current_distribution_path(name
         "freesurfer_ubuntu22-${resolved_freesurfer}_amd64.deb"
     ) in source
     assert "curl -fsSL https://surfer.nmr.mgh.harvard.edu/pub/dist/freesurfer/ \\" in source
+
+
+@pytest.mark.parametrize("name", ["freesurfer.def", "freesurfer_fsl_ants.def"])
+def test_freesurfer_definitions_keep_large_downloads_off_the_host_tmp(name):
+    """An unprivileged (proot) build sees the host /tmp, which has a per-user quota.
+
+    The 9 GB FreeSurfer package and the MATLAB Runtime installer go to /opt, which
+    lies in the image being built.
+    """
+    post = _scriptlet((DEFINITIONS / name).read_text(encoding="utf-8"), "post")
+
+    assert "/tmp/freesurfer.deb" not in post
+    assert "/tmp/mcr_install" not in post
+    assert "-o /opt/freesurfer.deb" in post
+    assert "mkdir -p /opt/mcr_install" in post
