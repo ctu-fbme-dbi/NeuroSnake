@@ -3,20 +3,25 @@ set -euo pipefail
 
 # One entry point for building the NeuroSnake container images.
 #
-# The FSL-bearing pair keeps its dedicated builder, because that script also
-# runs the FSL/ptx2/MRtrix version policy and writes the version and SHA-256
-# manifests. Everything else is built here with the same atomic candidate/
-# rename pattern, so a failed build never leaves a usable .sif behind.
+# The FSL-bearing images (fsl, mrtrix_with_fsl, neurosnake-core) keep their
+# dedicated builder, because that script also runs the FSL/ptx2/MRtrix version
+# policy and writes the version and SHA-256 manifests. Everything else is built
+# here with the same atomic candidate/rename pattern, so a failed build never
+# leaves a usable .sif behind.
 #
 # Profiles:
-#   demo       bash_python, ants, fsl, mrtrix_with_fsl, mrtrix_with_ants
-#              (fast synthetic demo; no FreeSurfer image required)
-#   demo-full  demo images plus freesurfer_fsl_ants (full 3-backend phantom demo)
-#   all        every definition in profiles/definitions
+#   demo        neurosnake-core: FSL, MRtrix and ANTs in one image
+#               (fast synthetic demo; no FreeSurfer image required)
+#   demo-full   neurosnake-core plus freesurfer_fsl_ants (full 3-backend demo)
+#   split       the per-tool images bash_python, ants, fsl, mrtrix_with_fsl,
+#               mrtrix_with_ants (the alternative to neurosnake-core)
+#   split-full  the per-tool images plus freesurfer_fsl_ants
+#   all         every definition in profiles/definitions
 #
 # Usage:
 #   bash workflow/scripts/build_containers.sh                 # demo profile
 #   bash workflow/scripts/build_containers.sh --profile demo-full
+#   bash workflow/scripts/build_containers.sh --profile split
 #   bash workflow/scripts/build_containers.sh --profile all
 #   bash workflow/scripts/build_containers.sh ants synthstrip # explicit stems
 #
@@ -28,7 +33,7 @@ set -euo pipefail
 #   REPLACE=1             rebuild over an existing image
 #   FSL_VERSION           forwarded to the FSL builder (default 6.0.7.22)
 #   MRTRIX_VERSION        forwarded to the FSL builder (default 3.0.8)
-#   ANTS_VERSION          build arg for ants / mrtrix_with_ants (default 2.6.5)
+#   ANTS_VERSION          build arg for the ANTs-bearing images (default 2.6.5)
 #   FREESURFER_VERSION    build arg for the FreeSurfer images (default 8.1.0)
 #   SYNTHSTRIP_VERSION    build arg for synthstrip (required, no default)
 
@@ -45,12 +50,15 @@ freesurfer_version="${FREESURFER_VERSION:-8.1.0}"
 synthstrip_version="${SYNTHSTRIP_VERSION:-}"
 fsl_version="${FSL_VERSION:-6.0.7.22}"
 
-DEMO_STEMS=(bash_python ants fsl mrtrix_with_fsl mrtrix_with_ants)
-DEMO_FULL_STEMS=(bash_python ants fsl mrtrix_with_fsl mrtrix_with_ants freesurfer_fsl_ants)
+DEMO_STEMS=(neurosnake-core)
+DEMO_FULL_STEMS=(neurosnake-core freesurfer_fsl_ants)
+SPLIT_STEMS=(bash_python ants fsl mrtrix_with_fsl mrtrix_with_ants)
+SPLIT_FULL_STEMS=(bash_python ants fsl mrtrix_with_fsl mrtrix_with_ants freesurfer_fsl_ants)
 # Every stem here must have a matching profiles/definitions/<stem>.def.
 # synthmorph is deliberately absent: it has no definition of its own, and
 # freesurfer_fsl_ants provides mri_synthmorph.
 ALL_STEMS=(
+    neurosnake-core
     bash_python
     ants
     fsl
@@ -61,7 +69,7 @@ ALL_STEMS=(
     synthstrip
 )
 # Delegated to build_fsl_containers.sh, which validates the version policy.
-FSL_DELEGATED=(fsl mrtrix_with_fsl)
+FSL_DELEGATED=(fsl mrtrix_with_fsl neurosnake-core)
 
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 to_bool() { case "${1:-0}" in 1|true|TRUE|yes|YES|y|Y) return 0 ;; *) return 1 ;; esac; }
@@ -72,7 +80,8 @@ if to_bool "$container_fakeroot"; then
 fi
 
 usage() {
-    sed -n '3,33p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+    # The header comment: from line 4 to the first line that is not a comment.
+    awk 'NR < 4 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "${BASH_SOURCE[0]}"
 }
 
 profile="demo"
@@ -105,8 +114,10 @@ else
     case "$profile" in
         demo) stems=("${DEMO_STEMS[@]}") ;;
         demo-full) stems=("${DEMO_FULL_STEMS[@]}") ;;
+        split) stems=("${SPLIT_STEMS[@]}") ;;
+        split-full) stems=("${SPLIT_FULL_STEMS[@]}") ;;
         all) stems=("${ALL_STEMS[@]}") ;;
-        *) die "unknown profile: $profile (expected demo, demo-full or all)" ;;
+        *) die "unknown profile: $profile (expected demo, demo-full, split, split-full or all)" ;;
     esac
 fi
 
@@ -211,6 +222,8 @@ if [[ ${#delegated_fsl[@]} -gt 0 ]]; then
         "${delegated_fsl[*]}"
     OUTPUT_DIR="$output_dir" APPTAINER="$runtime" REPLACE="$replace" \
         CONTAINER_FAKEROOT="$container_fakeroot" \
+        FSL_VERSION="$fsl_version" MRTRIX_VERSION="${MRTRIX_VERSION:-3.0.8}" \
+        ANTS_VERSION="$ants_version" \
         bash "$script_dir/build_fsl_containers.sh" "${delegated_fsl[@]}"
 fi
 

@@ -24,13 +24,18 @@ EXPECTED_ARGUMENTS = {
         "FSL_VERSION": "6.0.7.22",
         "MRTRIX_VERSION": "3.0.8",
     },
+    "neurosnake-core.def": {
+        "ANTS_VERSION": "2.6.5",
+        "FSL_VERSION": "6.0.7.22",
+        "MRTRIX_VERSION": "3.0.8",
+    },
     "freesurfer.def": {
         "FREESURFER_VERSION": "8.1.0",
         "FREESURFER_DEB": "download",
         "FSL_VERSION": "6.0.7.22",
     },
     "freesurfer_fsl_ants.def": {
-        "ANTS_VERSION": "2.6.2",
+        "ANTS_VERSION": "2.6.5",
         "FREESURFER_VERSION": "8.1.0",
         "FREESURFER_DEB": "download",
         "FSL_VERSION": "6.0.7.22",
@@ -140,3 +145,91 @@ def test_build_script_forwards_version_arguments_to_definition(stem, arguments):
     forwarded = set(re.findall(r'"([A-Z_]+)=', branch.group("body")))
     assert forwarded == set(arguments)
     assert forwarded <= set(definition), "script forwards an argument the definition lacks"
+
+
+CORE = DEFINITIONS / "neurosnake-core.def"
+
+
+def _section(name: str) -> str:
+    body = _scriptlet(CORE.read_text(encoding="utf-8"), name)
+    assert body is not None, f"neurosnake-core.def lacks %{name}"
+    return body
+
+
+def test_core_definition_uses_the_split_base_image_and_component_label():
+    source = CORE.read_text(encoding="utf-8")
+
+    assert re.search(r"^From: debian:bookworm\s*$", source, re.M)
+    assert "org.neurosnake.component neurosnake-core" in source
+
+
+@pytest.mark.parametrize(
+    ("split_definition", "command"),
+    [
+        ("mrtrix_with_fsl.def", 'python3 - -d /opt/fsl -V "$requested_fsl" --skip_registration'),
+        ("mrtrix_with_fsl.def", 'git -C /opt/mrtrix3 fetch --depth 1 origin "$resolved_mrtrix_ref"'),
+        ("mrtrix_with_fsl.def", "./configure -nogui"),
+        ("mrtrix_with_fsl.def", "./build"),
+        ("ants.def", "ants-$resolved_ants-centos7-X64-gcc.zip"),
+        ("ants.def", 'ln -s "/opt/ants-$resolved_ants" /opt/ants'),
+    ],
+)
+def test_core_definition_keeps_the_split_install_commands(split_definition, command):
+    """The core image installs each tool with the command of its per-tool image."""
+    split = (DEFINITIONS / split_definition).read_text(encoding="utf-8")
+    assert command in split
+    assert command in _section("post")
+
+
+def test_core_definition_environment_keeps_system_python_before_fsl():
+    environment = _section("environment")
+
+    assert 'export PATH="/opt/ants:/opt/mrtrix3/bin:$PATH:/opt/fsl/bin"' in environment
+    for line in (
+        'export FSLDIR="/opt/fsl"',
+        'export FSLOUTPUTTYPE="NIFTI_GZ"',
+        'export FSLMULTIFILEQUIT="TRUE"',
+        'export ANTSPATH="/opt/ants"',
+        'export MRTRIX_NTHREADS="8"',
+    ):
+        assert line in environment
+    assert "LD_LIBRARY_PATH" not in environment
+
+
+def test_core_definition_self_test_resolves_the_tools_of_every_role():
+    self_test = _section("test")
+
+    for tool in (
+        "bet", "eddy", "topup", "probtrackx2_gpu", "mrconvert", "dwifslpreproc",
+        "antsRegistration", "N4BiasFieldCorrection",
+    ):
+        assert re.search(rf"command -v {re.escape(tool)}\b", self_test), tool
+    assert "test -x /opt/fsl/bin/fslpython" in self_test
+    assert 'test "$(command -v python3)" = /usr/bin/python3' in self_test
+
+
+def _array(source: str, name: str) -> list[str]:
+    body = source.split(f"{name}=(", 1)[1].split(")", 1)[0]
+    return [token for token in body.split() if not token.startswith("#")]
+
+
+def test_build_profiles_select_the_core_or_the_split_set():
+    source = BUILD_SCRIPT.read_text(encoding="utf-8")
+    split = ["bash_python", "ants", "fsl", "mrtrix_with_fsl", "mrtrix_with_ants"]
+
+    assert _array(source, "DEMO_STEMS") == ["neurosnake-core"]
+    assert _array(source, "DEMO_FULL_STEMS") == ["neurosnake-core", "freesurfer_fsl_ants"]
+    assert _array(source, "SPLIT_STEMS") == split
+    assert _array(source, "SPLIT_FULL_STEMS") == [*split, "freesurfer_fsl_ants"]
+    assert set(_array(source, "ALL_STEMS")) == {path.stem for path in DEFINITIONS.glob("*.def")}
+    assert "neurosnake-core" in _array(source, "FSL_DELEGATED")
+    for profile in ("demo", "demo-full", "split", "split-full", "all"):
+        assert re.search(rf"^\s*{re.escape(profile)}\) stems=", source, re.M), profile
+
+
+def test_build_script_forwards_versions_to_the_fsl_builder():
+    source = BUILD_SCRIPT.read_text(encoding="utf-8")
+    delegation = source.split('bash "$script_dir/build_fsl_containers.sh"', 1)[0].rsplit("\n\n", 1)[-1]
+
+    for assignment in ('FSL_VERSION="$fsl_version"', 'ANTS_VERSION="$ants_version"'):
+        assert assignment in delegation

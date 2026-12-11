@@ -162,7 +162,7 @@ def test_combined_freesurfer_definitions_default_pinned_with_exact_overrides():
     combined = (ROOT / "profiles/definitions/freesurfer_fsl_ants.def").read_text(
         encoding="utf-8"
     )
-    assert "ANTS_VERSION=2.6.2" in combined
+    assert "ANTS_VERSION=2.6.5" in combined
     assert "{{ ANTS_VERSION }}" in combined
 
 

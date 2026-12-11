@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Build the two active FSL-bearing images. Reusable definitions default to the
-# pinned FSL 6.0.7.22 and MRtrix 3.0.8; build arguments select another producer.
-# With no arguments both images are built. Pass fsl or mrtrix_with_fsl to build
-# only that requested image (the demo profile needs fsl only).
+# Build the FSL-bearing images: fsl, mrtrix_with_fsl and neurosnake-core.
+# Reusable definitions default to the pinned FSL 6.0.7.22, MRtrix 3.0.8 and
+# ANTs 2.6.5; build arguments select another producer. With no arguments fsl and
+# mrtrix_with_fsl are built. Pass stems to build only those images.
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(realpath "$script_dir/../..")"
@@ -15,6 +15,7 @@ replace="${REPLACE:-0}"
 container_fakeroot="${CONTAINER_FAKEROOT:-1}"
 fsl_version="${FSL_VERSION:-6.0.7.22}"
 mrtrix_version="${MRTRIX_VERSION:-3.0.8}"
+ants_version="${ANTS_VERSION:-2.6.5}"
 expected_fsl="${EXPECTED_FSL_VERSION:-}"
 minimum_ptx2="${MINIMUM_PTX2_VERSION:-}"
 expected_mrtrix="${EXPECTED_MRTRIX_COMMIT:-}"
@@ -36,7 +37,7 @@ if [[ ${#requested[@]} -eq 0 ]]; then
 fi
 for stem in "${requested[@]}"; do
     case "$stem" in
-        fsl|mrtrix_with_fsl) ;;
+        fsl|mrtrix_with_fsl|neurosnake-core) ;;
         *) die "unsupported FSL-bearing image: $stem" ;;
     esac
 done
@@ -101,6 +102,12 @@ for stem in "${requested[@]}"; do
                 --build-arg "FSL_VERSION=$fsl_version" \
                 --build-arg "MRTRIX_VERSION=$mrtrix_version"
             ;;
+        neurosnake-core)
+            build_one neurosnake-core \
+                --build-arg "FSL_VERSION=$fsl_version" \
+                --build-arg "MRTRIX_VERSION=$mrtrix_version" \
+                --build-arg "ANTS_VERSION=$ants_version"
+            ;;
     esac
 done
 
@@ -136,8 +143,8 @@ python3 "$validator" \
         printf '%s\t%s\n' "$(sha256sum "$target" | awk '{print $1}')" "$target"
     done
 } > "$output_dir/fsl_container_sha256.tsv"
-printf 'FSL container build complete: requested FSL=%s MRtrix=%s' \
-    "$fsl_version" "$mrtrix_version"
+printf 'FSL container build complete: requested FSL=%s MRtrix=%s ANTs=%s' \
+    "$fsl_version" "$mrtrix_version" "$ants_version"
 if [[ -n "$minimum_ptx2" ]]; then
     printf ', fsl-ptx2 >= %s' "$minimum_ptx2"
 fi

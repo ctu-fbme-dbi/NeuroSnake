@@ -244,5 +244,18 @@ def test_container_build_entry_point_lists_only_buildable_definitions():
     assert set(demo) <= available, f"demo references missing defs: {set(demo) - available}"
     assert set(every) <= available, f"all references missing defs: {set(every) - available}"
     assert "synthmorph" not in every
-    # The demo profile must cover the GPU-free FSL route end to end.
-    assert {"bash_python", "ants", "fsl"} <= set(demo)
+    # The demo profile is the core image; the split profile covers the same
+    # GPU-free FSL route with per-tool images.
+    assert demo == ["neurosnake-core"]
+    assert {"bash_python", "ants", "fsl"} <= set(_stems("SPLIT_STEMS"))
+
+
+def test_fsl_builder_builds_the_core_image_with_all_three_versions():
+    root = Path(__file__).resolve().parents[2]
+    script = (root / "workflow/scripts/build_fsl_containers.sh").read_text()
+
+    assert "fsl|mrtrix_with_fsl|neurosnake-core)" in script
+    branch = script.split("        neurosnake-core)", 1)[1].split(";;", 1)[0]
+    for argument in ("FSL_VERSION=$fsl_version", "MRTRIX_VERSION=$mrtrix_version", "ANTS_VERSION=$ants_version"):
+        assert argument in branch
+    assert '"${ANTS_VERSION:-2.6.5}"' in script

@@ -1,0 +1,223 @@
+# FSL + MRtrix + ANTs on Debian Bookworm: the default image for the fsl,
+# mrtrix, mrtrix_ants, ants and bash_python roles. Each tool is installed with
+# the commands of its per-tool image (fsl.def, mrtrix_with_fsl.def, ants.def),
+# so the versions match; only the image they live in changes. Defaults are the
+# tested versions (FSL 6.0.7.22, MRtrix tag 3.0.8, ANTs 2.6.5); other
+# versions: --build-arg.
+
+Bootstrap: docker
+From: debian:bookworm
+
+%arguments
+    FSL_VERSION=6.0.7.22
+    MRTRIX_VERSION=3.0.8
+    ANTS_VERSION=2.6.5
+
+%environment
+    export LANG="en_US.UTF-8"
+    export LC_ALL="en_US.UTF-8"
+    export ND_ENTRYPOINT="/neurodocker/startup.sh"
+    export MRTRIX_NTHREADS="8"
+    export ANTSPATH="/opt/ants"
+    export FSLDIR="/opt/fsl"
+    export FSLOUTPUTTYPE="NIFTI_GZ"
+    export FSLMULTIFILEQUIT="TRUE"
+    export FSLTCLSH="/opt/fsl/bin/fsltclsh"
+    export FSLWISH="/opt/fsl/bin/fslwish"
+    export FSLLOCKDIR=""
+    export FSLMACHINELIST=""
+    export FSLREMOTECALL=""
+    export FSLGECUDAQ="cuda.q"
+    # FSL comes last, as in mrtrix_with_fsl.def: python3 stays the system
+    # interpreter that the MRtrix scripts and the recorder scripts run with.
+    export PATH="/opt/ants:/opt/mrtrix3/bin:$PATH:/opt/fsl/bin"
+
+%post
+    export DEBIAN_FRONTEND=noninteractive
+    export ND_ENTRYPOINT="/neurodocker/startup.sh"
+
+    # --- System packages: the union of the three per-tool images ---
+    apt-get update -qq
+    apt-get install -y -q --no-install-recommends \
+        apt-utils bash bc build-essential bzip2 ca-certificates coreutils curl dc \
+        file git libeigen3-dev libfftw3-dev libfontconfig1 libfreetype6 \
+        libgl1-mesa-dev libgl1-mesa-dri libglu1-mesa-dev libgomp1 libice6 \
+        libopenblas0 libpng-dev libtiff5-dev libxcursor1 libxft2 libxinerama1 \
+        libxrandr2 libxrender1 libxt6 locales nano pkg-config python3 \
+        python-is-python3 sudo unzip wget zlib1g-dev
+    rm -rf /var/lib/apt/lists/*
+    sed -i -e 's/# en_US.UTF-8 UTF-8/en_US.UTF-8 UTF-8/' /etc/locale.gen
+    dpkg-reconfigure --frontend=noninteractive locales
+    update-locale LANG="en_US.UTF-8"
+
+    chmod 777 /opt && chmod a+s /opt
+    mkdir -p /neurodocker /opt/neurosnake
+    if [ ! -f "$ND_ENTRYPOINT" ]; then
+        printf '%s\n' \
+            '#!/usr/bin/env bash' \
+            'set -e' \
+            'export USER="${USER:=`whoami`}"' \
+            'if [ -n "$1" ]; then "$@"; else /usr/bin/env bash; fi' \
+            > "$ND_ENTRYPOINT"
+    fi
+    chmod 755 "$ND_ENTRYPOINT"
+
+    # --- MRtrix (a tag, branch or commit; latest selects the newest release) ---
+    requested_mrtrix='{{ MRTRIX_VERSION }}'
+    if [ "$requested_mrtrix" = "latest" ]; then
+        latest_url="$(curl -fsSL -o /dev/null -w '%{url_effective}' \
+            https://github.com/MRtrix3/mrtrix3/releases/latest)"
+        resolved_mrtrix_ref="${latest_url##*/}"
+    else
+        resolved_mrtrix_ref="$requested_mrtrix"
+    fi
+    case "$resolved_mrtrix_ref" in
+        ""|*[!A-Za-z0-9._/-]*)
+            echo "ERROR: invalid MRTRIX_VERSION build argument" >&2
+            exit 1
+            ;;
+    esac
+    git init /opt/mrtrix3
+    git -C /opt/mrtrix3 remote add origin https://github.com/MRtrix3/mrtrix3.git
+    git -C /opt/mrtrix3 fetch --depth 1 origin "$resolved_mrtrix_ref"
+    git -C /opt/mrtrix3 checkout --detach FETCH_HEAD
+    cd /opt/mrtrix3
+    ./configure -nogui
+    ./build
+    test -x /opt/mrtrix3/bin/mrconvert
+    resolved_mrtrix="$(git -C /opt/mrtrix3 rev-parse HEAD)"
+    cd /
+
+    # --- FSL (a numeric release; latest selects the installer's newest) ---
+    requested_fsl='{{ FSL_VERSION }}'
+    case "$requested_fsl" in
+        latest) ;;
+        *[!0-9.]*)
+            echo "ERROR: FSL_VERSION must be latest or a numeric release" >&2
+            exit 1
+            ;;
+    esac
+    if [ "$requested_fsl" = "latest" ]; then
+        curl -fsSL https://fsl.fmrib.ox.ac.uk/fsldownloads/fslconda/releases/fslinstaller.py \
+          | python3 - -d /opt/fsl --skip_registration
+    else
+        curl -fsSL https://fsl.fmrib.ox.ac.uk/fsldownloads/fslconda/releases/fslinstaller.py \
+          | python3 - -d /opt/fsl -V "$requested_fsl" --skip_registration
+    fi
+    resolved_fsl="$(tr -d '[:space:]' < /opt/fsl/etc/fslversion)"
+    if [ "$requested_fsl" != "latest" ] && [ "$resolved_fsl" != "$requested_fsl" ]; then
+        echo "ERROR: requested FSL $requested_fsl but installed $resolved_fsl" >&2
+        exit 1
+    fi
+
+    # --- ANTs (a numeric release; latest selects the newest stable one) ---
+    requested_ants='{{ ANTS_VERSION }}'
+    if [ "$requested_ants" = "latest" ]; then
+        latest_url="$(curl -fsSL -o /dev/null -w '%{url_effective}' \
+            https://github.com/ANTsX/ANTs/releases/latest)"
+        resolved_ants="${latest_url##*/}"
+        resolved_ants="${resolved_ants#v}"
+    else
+        resolved_ants="${requested_ants#v}"
+    fi
+    case "$resolved_ants" in
+        ""|*[!0-9.]*)
+            echo "ERROR: ANTS_VERSION must resolve to a numeric stable release" >&2
+            exit 1
+            ;;
+    esac
+    echo "Installing ANTs $resolved_ants (requested $requested_ants) ..."
+    curl -fsSL -o /tmp/ants.zip \
+        "https://github.com/ANTsX/ANTs/releases/download/v$resolved_ants/ants-$resolved_ants-centos7-X64-gcc.zip"
+    unzip -q /tmp/ants.zip -d /opt
+    rm /tmp/ants.zip
+    test -d "/opt/ants-$resolved_ants"
+    if [ -d "/opt/ants-$resolved_ants/bin" ]; then
+        mv "/opt/ants-$resolved_ants"/bin/* "/opt/ants-$resolved_ants"/
+    fi
+    ln -s "/opt/ants-$resolved_ants" /opt/ants
+    test -x /opt/ants/antsRegistration
+
+    # --- Version records ---
+    printf '%s\n' "$requested_mrtrix" > /opt/neurosnake/mrtrix-requested-version
+    printf '%s\n' "$resolved_mrtrix_ref" > /opt/neurosnake/mrtrix-resolved-ref
+    printf '%s\n' "$resolved_mrtrix" > /opt/neurosnake/mrtrix-resolved-version
+    printf '%s\n' "$requested_fsl" > /opt/neurosnake/fsl-requested-version
+    printf '%s\n' "$resolved_fsl" > /opt/neurosnake/fsl-resolved-version
+    printf '%s\n' "$requested_ants" > /opt/neurosnake/ants-requested-version
+    printf '%s\n' "$resolved_ants" > /opt/neurosnake/ants-resolved-version
+    printf '%s\n' \
+        '{' \
+        '  "schema": "neurosnake-container-provenance-v1",' \
+        '  "component": "neurosnake-core",' \
+        '  "base_image": "debian:bookworm",' \
+        "  \"fsl_requested_version\": \"$requested_fsl\"," \
+        "  \"fsl_resolved_version\": \"$resolved_fsl\"," \
+        "  \"mrtrix_requested_version\": \"$requested_mrtrix\"," \
+        "  \"mrtrix_resolved_commit\": \"$resolved_mrtrix\"," \
+        "  \"ants_requested_version\": \"$requested_ants\"," \
+        "  \"ants_resolved_version\": \"$resolved_ants\"," \
+        '  "installer": "https://fsl.fmrib.ox.ac.uk/fsldownloads/fslconda/releases/fslinstaller.py",' \
+        '  "installer_destination": "/opt/fsl"' \
+        '}' \
+        > /.reproenv.json
+
+    # The same environment for login shells.
+    printf '%s\n' \
+        'export FSLDIR=/opt/fsl' \
+        'export FSLOUTPUTTYPE=NIFTI_GZ' \
+        'export FSLMULTIFILEQUIT=TRUE' \
+        'export ANTSPATH=/opt/ants' \
+        'export PATH=/opt/ants:/opt/mrtrix3/bin:$PATH:/opt/fsl/bin' \
+        > /etc/profile.d/neurosnake.sh
+    chmod 644 /etc/profile.d/neurosnake.sh
+
+%runscript
+    /neurodocker/startup.sh
+
+%labels
+    org.neurosnake.component neurosnake-core
+    org.neurosnake.fsl.requested-version {{ FSL_VERSION }}
+    org.neurosnake.mrtrix.requested-version {{ MRTRIX_VERSION }}
+    org.neurosnake.ants.requested-version {{ ANTS_VERSION }}
+
+%test
+    set -e
+    test -s /opt/fsl/etc/fslversion
+    test -x /opt/fsl/bin/fslpython
+    test "$(command -v python3)" = /usr/bin/python3
+    command -v bet >/dev/null
+    command -v eddy >/dev/null
+    command -v topup >/dev/null
+    command -v probtrackx2_gpu >/dev/null
+    command -v mrconvert >/dev/null
+    command -v dwifslpreproc >/dev/null
+    command -v antsRegistration >/dev/null
+    command -v N4BiasFieldCorrection >/dev/null
+    requested_ants="$(cat /opt/neurosnake/ants-requested-version)"
+    resolved_ants="$(cat /opt/neurosnake/ants-resolved-version)"
+    test "$requested_ants" = "latest" || test "${requested_ants#v}" = "$resolved_ants"
+    /opt/ants/antsRegistration --version
+    /opt/mrtrix3/bin/mrconvert -version
+    python3 - <<'PY'
+import json
+from pathlib import Path
+
+
+root = Path("/opt/neurosnake")
+provenance = json.loads(Path("/.reproenv.json").read_text())
+requested_fsl = (root / "fsl-requested-version").read_text().strip()
+resolved_fsl = (root / "fsl-resolved-version").read_text().strip()
+installed_fsl = Path("/opt/fsl/etc/fslversion").read_text().strip()
+resolved_mrtrix_ref = (root / "mrtrix-resolved-ref").read_text().strip()
+resolved_mrtrix = (root / "mrtrix-resolved-version").read_text().strip()
+if resolved_fsl != installed_fsl:
+    raise SystemExit("resolved and installed FSL releases differ")
+if requested_fsl != "latest" and requested_fsl != resolved_fsl:
+    raise SystemExit("requested and resolved FSL releases differ")
+if not resolved_mrtrix_ref or len(resolved_mrtrix) != 40:
+    raise SystemExit("MRtrix request did not resolve to a release/ref and Git commit")
+if provenance.get("fsl_resolved_version") != resolved_fsl:
+    raise SystemExit("container provenance does not record the resolved FSL version")
+print(f"validated FSL {resolved_fsl}; MRtrix {resolved_mrtrix_ref} -> {resolved_mrtrix}")
+PY
