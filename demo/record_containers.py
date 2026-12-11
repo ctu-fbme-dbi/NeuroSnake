@@ -31,6 +31,8 @@ def build_records(pairs: list[str]) -> list[dict]:
     """Turn NAME=PATH pairs into records. Any missing image or malformed pair is an error."""
     records: list[dict] = []
     names: set[str] = set()
+    # Several names may share one image (the core set): hash each file once.
+    digests: dict[Path, str] = {}
     for pair in pairs:
         name, separator, raw_path = pair.partition("=")
         if not separator or not name or not raw_path:
@@ -41,11 +43,13 @@ def build_records(pairs: list[str]) -> list[dict]:
         if not path.is_file():
             raise ValueError(f"image missing for {name}: {path}")
         names.add(name)
+        if path not in digests:
+            digests[path] = sha256_file(path)
         records.append(
             {
                 "name": name,
                 "path": str(path),
-                "sha256": sha256_file(path),
+                "sha256": digests[path],
                 "size_bytes": path.stat().st_size,
             }
         )

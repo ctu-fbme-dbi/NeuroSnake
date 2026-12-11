@@ -13,7 +13,7 @@
 #   DEMO_DIR              phantom directory (default: demo/phantom)
 #   DEMO_PROFILE          fast (default) or full.
 #                         fast: ANTs registration, FSL CPU (--os2t + --stop first-entry),
-#                         MRtrix traversal + two-arm first-entry; 4 cores, 5 containers,
+#                         MRtrix traversal + two-arm first-entry; 4 cores,
 #                         no FreeSurfer image or FS_LICENSE needed.
 #                         full: all 3 registration backends (ants, fsl, fs/SynthMorph),
 #                         FSL (--os2t + --stop), MRtrix traversal + two-arm first-entry,
@@ -21,6 +21,10 @@
 #                         on a cluster), freesurfer_fsl_ants.sif, and FS_LICENSE for --execute.
 #   CORES                 cores for plan and --execute (default: 4 for fast, 18 for full)
 #   CONTAINER_DIR         directory of .sif images (default: profiles/containers)
+#   CONTAINER_SET         core (default): neurosnake-core.sif for FSL, MRtrix and ANTs;
+#                         split: the per-tool images fsl, ants, bash_python,
+#                         mrtrix_with_fsl and mrtrix_with_ants. Both sets use
+#                         freesurfer_fsl_ants.sif in full mode (demo/container_set.py).
 #   SYNTHMORPH_SIF        optional explicit .sif path for singularity.synthmorph in full mode
 #                         (default: CONTAINER_DIR/synthmorph_latest.sif, else synthmorph.sif,
 #                         else freesurfer_fsl_ants.sif)
@@ -46,7 +50,11 @@ resume="${DEMO_RESUME:-0}"
 [[ "$resume" == 0 || "$resume" == 1 ]] || { echo "ERROR: DEMO_RESUME must be 0 or 1" >&2; exit 2; }
 run_dir="$(realpath -m "${RUN_DIR:-$script_dir/runs/$(date -u +%Y%m%dT%H%M%SZ)}")"
 output_root="$run_dir/output"
-images=(fsl ants bash_python mrtrix_with_fsl mrtrix_with_ants)
+container_set="${CONTAINER_SET:-core}"
+case "$container_set" in
+    core|split) ;;
+    *) echo "ERROR: CONTAINER_SET must be core or split, got '$container_set'" >&2; exit 2 ;;
+esac
 
 mode="dryrun"
 for arg in "$@"; do
@@ -63,6 +71,7 @@ overlay_args=()
 synthmorph_sif=""
 fs_license_path=""
 build_profile_hint="demo"
+[[ "$container_set" == core ]] || build_profile_hint="split"
 # Full mode only: the rules that the fast mode also runs keep the thread counts
 # they get there on 4 cores so shared preprocessing/ANTs outputs match fast mode.
 pinned_threads=()
@@ -71,8 +80,8 @@ case "$profile" in
     full)
         [[ "$cores" =~ ^[0-9]+$ ]] && (( cores >= 18 )) \
             || die "DEMO_PROFILE=full needs at least 18 cores (20 on a cluster); CORES is '$cores'"
-        images+=(freesurfer_fsl_ants)
-        build_profile_hint="demo-full"
+        build_profile_hint="${build_profile_hint/#split/split-full}"
+        [[ "$build_profile_hint" != demo ]] || build_profile_hint="demo-full"
         if [[ -n "${SYNTHMORPH_SIF:-}" ]]; then
             synthmorph_sif="$(realpath -m "$SYNTHMORPH_SIF")"
         elif [[ -f "$container_dir/synthmorph_latest.sif" ]]; then
@@ -98,6 +107,24 @@ esac
 command -v snakemake >/dev/null 2>&1 \
     || die "snakemake not found; activate the neurosnake conda environment first"
 
+# Role -> image file of the chosen set; containers.json records the role names.
+mapfile -t image_pairs < <(python "$script_dir/container_set.py" \
+    --container-dir "$container_dir" --set "$container_set" --profile "$profile")
+mapfile -t image_placeholders < <(python "$script_dir/container_set.py" \
+    --container-dir "$container_dir" --set "$container_set" --profile "$profile" --placeholders)
+(( ${#image_pairs[@]} > 0 )) || die "no images resolved for CONTAINER_SET=$container_set"
+declare -a image_files=()
+declare -A seen_image=()
+fsl_image=""
+for pair in "${image_pairs[@]}"; do
+    file="${pair#*=}"
+    [[ "${pair%%=*}" != fsl ]] || fsl_image="$file"
+    if [[ -z "${seen_image[$file]+x}" ]]; then
+        seen_image["$file"]=1
+        image_files+=("$file")
+    fi
+done
+
 container_runtime="${CONTAINER_RUNTIME:-}"
 if [[ -z "$container_runtime" ]]; then
     for candidate in singularity apptainer; do
@@ -121,8 +148,8 @@ esac
 images_ready() {
     command -v "$container_runtime" >/dev/null 2>&1 || return 1
     local image
-    for image in "${images[@]}"; do
-        [[ -f "$container_dir/$image.sif" ]] || return 1
+    for image in "${image_files[@]}"; do
+        [[ -f "$image" ]] || return 1
     done
     if [[ "$profile" == full ]]; then
         [[ -f "$synthmorph_sif" ]] || return 1
@@ -134,9 +161,9 @@ if [[ "$mode" == execute ]]; then
     # Fail before the phantom is touched or any output is written.
     command -v "$container_runtime" >/dev/null 2>&1 \
         || die "$container_runtime not found on PATH"
-    for image in "${images[@]}"; do
-        [[ -f "$container_dir/$image.sif" ]] \
-            || die "missing container $container_dir/$image.sif; build with: bash workflow/scripts/build_containers.sh --profile $build_profile_hint"
+    for image in "${image_files[@]}"; do
+        [[ -f "$image" ]] \
+            || die "missing container $image (CONTAINER_SET=$container_set); build with: bash workflow/scripts/build_containers.sh --profile $build_profile_hint"
     done
     if [[ "$profile" == full ]]; then
         [[ -f "$synthmorph_sif" ]] \
@@ -162,10 +189,11 @@ resolved="$run_dir/config.resolved.yaml"
 python "$script_dir/render_config.py" "$script_dir/config_demo.yaml" "$resolved" \
     "DEMO_DIR=$demo_dir" \
     "DEMO_OUTPUT=$output_root" \
-    "CONTAINER_DIR=$container_dir" \
     "CONTAINER_RUNTIME=$container_runtime" \
-    "NEUROSNAKE_ROOT=$repo_root"
-if leftover="$(grep -E 'DEMO_DIR|DEMO_OUTPUT|CONTAINER_DIR|CONTAINER_RUNTIME|NEUROSNAKE_ROOT' "$resolved")"; then
+    "NEUROSNAKE_ROOT=$repo_root" \
+    "${image_placeholders[@]}"
+image_placeholder_names='IMAGE_(FSL|ANTS|BASH_PYTHON|MRTRIX_WITH_FSL|MRTRIX_WITH_ANTS|FREESURFER_FSL_ANTS)'
+if leftover="$(grep -E "DEMO_DIR|DEMO_OUTPUT|CONTAINER_RUNTIME|NEUROSNAKE_ROOT|$image_placeholder_names" "$resolved")"; then
     die "unresolved placeholder in $resolved: $leftover"
 fi
 
@@ -174,12 +202,12 @@ if [[ "$profile" == full ]]; then
     python "$script_dir/render_config.py" "$script_dir/config_demo_full.yaml" "$resolved_full" \
         "DEMO_DIR=$demo_dir" \
         "DEMO_OUTPUT=$output_root" \
-        "CONTAINER_DIR=$container_dir" \
         "CONTAINER_RUNTIME=$container_runtime" \
         "NEUROSNAKE_ROOT=$repo_root" \
         "SYNTHMORPH_SIF=$synthmorph_sif" \
-        "FS_LICENSE_PATH=$fs_license_path"
-    if leftover_full="$(grep -E 'DEMO_DIR|DEMO_OUTPUT|CONTAINER_DIR|CONTAINER_RUNTIME|NEUROSNAKE_ROOT|SYNTHMORPH_SIF|FS_LICENSE_PATH' "$resolved_full")"; then
+        "FS_LICENSE_PATH=$fs_license_path" \
+        "${image_placeholders[@]}"
+    if leftover_full="$(grep -E "DEMO_DIR|DEMO_OUTPUT|CONTAINER_RUNTIME|NEUROSNAKE_ROOT|SYNTHMORPH_SIF|FS_LICENSE_PATH|$image_placeholder_names" "$resolved_full")"; then
         die "unresolved placeholder in $resolved_full: $leftover_full"
     fi
     overlay_args=(--overlay "$resolved_full")
@@ -218,18 +246,9 @@ if [[ "$mode" == dryrun ]]; then
 fi
 
 plan
-container_pairs=(
-    "fsl=$container_dir/fsl.sif"
-    "ants=$container_dir/ants.sif"
-    "bash_python=$container_dir/bash_python.sif"
-    "mrtrix_with_fsl=$container_dir/mrtrix_with_fsl.sif"
-    "mrtrix_with_ants=$container_dir/mrtrix_with_ants.sif"
-)
+container_pairs=("${image_pairs[@]}")
 if [[ "$profile" == full ]]; then
-    container_pairs+=(
-        "freesurfer_fsl_ants=$container_dir/freesurfer_fsl_ants.sif"
-        "synthmorph=$synthmorph_sif"
-    )
+    container_pairs+=("synthmorph=$synthmorph_sif")
 fi
 python "$script_dir/record_containers.py" --output "$run_dir/containers.json" "${container_pairs[@]}"
 
@@ -295,7 +314,7 @@ fsl_fe_start="$(date +%s)"
 fsl_fe_status=0
 python "$script_dir/run_fsl_first_entry.py" \
     --subject-root "$output_root/demo" \
-    --container "$container_dir/fsl.sif" \
+    --container "$fsl_image" \
     --runtime "$container_runtime" \
     "${companion_bind_args[@]}" \
     --summary-json "$run_dir/fsl_first_entry_summary.json" \
@@ -310,7 +329,7 @@ ftb_start="$(date +%s)"
 ftb_status=0
 python "$script_dir/check_find_the_biggest.py" \
     --subject-root "$output_root/demo" \
-    --container "$container_dir/fsl.sif" \
+    --container "$fsl_image" \
     --runtime "$container_runtime" \
     --require-measured-container \
     "${companion_bind_args[@]}" \

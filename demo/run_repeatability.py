@@ -63,6 +63,7 @@ for _p in (WORKFLOW_LIB, WORKFLOW_SCRIPTS, DEMO_DIR):
         sys.path.insert(0, str(_p))
 
 import compute_demo_agreement as agreement  # noqa: E402
+import container_set as image_sets  # noqa: E402
 import rebase_seeded_output_paths as rebase_mod  # noqa: E402
 import run_fsl_first_entry as rfe  # noqa: E402
 from neurosnake.artifact_validation import validate_mrtrix_group  # noqa: E402
@@ -341,12 +342,17 @@ def _render_replicate_configs(
     spec: ReplicateRunSpec,
     demo_dir: Path,
     container_dir: Path,
+    container_set: str,
     container_runtime: str,
     synthmorph_sif: Path | None,
     fs_license_path: Path | None,
 ) -> tuple[Path, list[Path]]:
     render_script = DEMO_DIR / "render_config.py"
     base_cfg = spec.run_dir / "config.resolved.yaml"
+    images = image_sets.placeholders(
+        image_sets.role_images(container_dir, container_set, spec.profile)
+    )
+    image_values = [f"{name}={value}" for name, value in images.items()]
     subprocess.run(
         [
             sys.executable,
@@ -355,9 +361,9 @@ def _render_replicate_configs(
             str(base_cfg),
             f"DEMO_DIR={demo_dir}",
             f"DEMO_OUTPUT={spec.output_root}",
-            f"CONTAINER_DIR={container_dir}",
             f"CONTAINER_RUNTIME={container_runtime}",
             f"NEUROSNAKE_ROOT={REPO_ROOT}",
+            *image_values,
         ],
         check=True,
     )
@@ -372,11 +378,11 @@ def _render_replicate_configs(
                 str(full_cfg),
                 f"DEMO_DIR={demo_dir}",
                 f"DEMO_OUTPUT={spec.output_root}",
-                f"CONTAINER_DIR={container_dir}",
                 f"CONTAINER_RUNTIME={container_runtime}",
                 f"NEUROSNAKE_ROOT={REPO_ROOT}",
                 f"SYNTHMORPH_SIF={synthmorph_sif or (container_dir / 'freesurfer_fsl_ants.sif')}",
                 f"FS_LICENSE_PATH={fs_license_path or ''}",
+                *image_values,
             ],
             check=True,
         )
@@ -799,10 +805,12 @@ def _make_container_replicate_executor(
     container_runtime: str,
     synthmorph_sif: Path | None,
     fs_license_path: Path | None,
+    container_set: str = "core",
     extra_bind_roots: Sequence[str | Path] = (),
 ) -> Callable[[ReplicateRunSpec], None]:
-    fsl_sif = (container_dir / "fsl.sif").resolve(strict=True)
-    mrtrix_sif = (container_dir / "mrtrix_with_fsl.sif").resolve(strict=True)
+    role_images = image_sets.role_images(container_dir, container_set, "fast")
+    fsl_sif = role_images["fsl"].resolve(strict=True)
+    mrtrix_sif = role_images["mrtrix_with_fsl"].resolve(strict=True)
     shared_profile = REPO_ROOT / "profiles" / "singularity" / "cpu" / "config.yaml"
 
     def _execute(spec: ReplicateRunSpec) -> None:
@@ -810,6 +818,7 @@ def _make_container_replicate_executor(
             spec=spec,
             demo_dir=demo_dir,
             container_dir=container_dir,
+            container_set=container_set,
             container_runtime=container_runtime,
             synthmorph_sif=synthmorph_sif,
             fs_license_path=fs_license_path,
@@ -1754,6 +1763,7 @@ def run_repeatability(
     execute: bool = False,
     replicate_executor: Callable[[ReplicateRunSpec], None] | None = None,
     container_dir: str | Path | None = None,
+    container_set: str = "core",
     container_runtime: str | None = None,
     synthmorph_sif: str | Path | None = None,
     fs_license: str | Path | None = None,
@@ -1800,6 +1810,7 @@ def run_repeatability(
             env["DEMO_PROFILE"] = profile
             env["RUN_DIR"] = str(auto_baseline)
             env["CONTAINER_DIR"] = str(cdir)
+            env["CONTAINER_SET"] = container_set
             env["CONTAINER_RUNTIME"] = runtime
             if synthmorph_sif is not None:
                 env["SYNTHMORPH_SIF"] = str(Path(synthmorph_sif).resolve())
@@ -1849,6 +1860,7 @@ def run_repeatability(
             executor = _make_container_replicate_executor(
                 demo_dir=ddir,
                 container_dir=cdir,
+                container_set=container_set,
                 container_runtime=runtime,
                 synthmorph_sif=Path(synthmorph_sif).resolve() if synthmorph_sif else None,
                 fs_license_path=Path(fs_license).resolve() if fs_license else None,
@@ -1985,6 +1997,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--random-seed", type=int, default=DEFAULT_RANDOM_SEED)
 
     parser.add_argument("--container-dir", type=Path, default=REPO_ROOT / "profiles" / "containers")
+    parser.add_argument(
+        "--container-set",
+        choices=image_sets.SETS,
+        default="core",
+        help="core: neurosnake-core.sif for FSL, MRtrix and ANTs; split: the per-tool images",
+    )
     parser.add_argument("--container-runtime", choices=("apptainer", "singularity"), default=None)
     parser.add_argument("--synthmorph-sif", type=Path, default=None)
     parser.add_argument("--fs-license", type=Path, default=None)
@@ -2040,6 +2058,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             execute=bool(args.execute),
             replicate_executor=hook_executor,
             container_dir=args.container_dir,
+            container_set=args.container_set,
             container_runtime=args.container_runtime,
             synthmorph_sif=args.synthmorph_sif,
             fs_license=args.fs_license,

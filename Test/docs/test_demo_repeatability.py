@@ -14,6 +14,7 @@ from typing import Mapping
 import nibabel as nib
 import numpy as np
 import pytest
+import yaml
 from scipy.stats import pearsonr, spearmanr
 from sklearn.metrics import adjusted_rand_score
 
@@ -982,6 +983,7 @@ def test_container_binds_omp_threads_checkout_policy_and_scoped_gate_env(
     executor_fn = rep._make_container_replicate_executor(
         demo_dir=phantom_dir,
         container_dir=fake_cdir,
+        container_set="split",
         container_runtime="apptainer",
         synthmorph_sif=None,
         fs_license_path=None,
@@ -1123,3 +1125,67 @@ def test_standalone_analyze_only_provenance_threads_and_fail_closed_core_routes(
 
 def test_repeatability_runner_is_executable() -> None:
     assert bool((ROOT / "demo" / "run_repeatability.py").stat().st_mode & 0o100)
+
+
+def _render_spec(tmp_path: Path, profile: str) -> "rep.ReplicateRunSpec":
+    run_dir = tmp_path / f"render_{profile}"
+    return rep.ReplicateRunSpec(
+        condition_name="single_thread_fixed_seed",
+        condition_code="A",
+        replicate_index=0,
+        replicate_id="rep_01",
+        run_dir=run_dir,
+        output_root=run_dir / "output",
+        subject_root=run_dir / "output" / SUBJECT,
+        subject=SUBJECT,
+        profile=profile,
+        backends=("ants",),
+        include_p3=False,
+        threads=1,
+        p3_threads=18,
+        starts_per_voxel=1000,
+        master_seed=20260804,
+        random_seed=42,
+        stochastic_mode="regression",
+        stochastic_replicate_tag="fixed",
+        mrtrix_stage_seeds={"left_ants": 1, "right_ants": 2},
+    )
+
+
+@pytest.mark.parametrize(
+    ("container_set", "fsl_image", "mrtrix_image"),
+    [
+        ("core", "neurosnake-core.sif", "neurosnake-core.sif"),
+        ("split", "fsl.sif", "mrtrix_with_fsl.sif"),
+    ],
+)
+def test_replicate_configs_use_the_images_of_the_chosen_set(tmp_path, container_set, fsl_image, mrtrix_image):
+    spec = _render_spec(tmp_path, "full")
+    spec.run_dir.mkdir(parents=True)
+    cdir = tmp_path / "containers"
+
+    base_cfg, overlays = rep._render_replicate_configs(
+        spec=spec,
+        demo_dir=tmp_path / "phantom",
+        container_dir=cdir,
+        container_set=container_set,
+        container_runtime="apptainer",
+        synthmorph_sif=None,
+        fs_license_path=None,
+    )
+
+    singularity = yaml.safe_load(base_cfg.read_text(encoding="utf-8"))["singularity"]
+    assert singularity["fsl"] == str(cdir / fsl_image)
+    assert singularity["mrtrix"] == str(cdir / mrtrix_image)
+    full = yaml.safe_load(overlays[0].read_text(encoding="utf-8"))["singularity"]
+    assert full["freesurfer_fsl_ants"] == str(cdir / "freesurfer_fsl_ants.sif")
+
+
+def test_cli_accepts_core_and_split_image_sets():
+    parser = rep.build_parser()
+    base = ["--analyze-only", "--workspace-dir", "/tmp/ws"]
+
+    assert parser.parse_args(base).container_set == "core"
+    assert parser.parse_args([*base, "--container-set", "split"]).container_set == "split"
+    with pytest.raises(SystemExit):
+        parser.parse_args([*base, "--container-set", "bogus"])

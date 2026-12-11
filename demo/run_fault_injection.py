@@ -63,6 +63,7 @@ for _p in (WORKFLOW_LIB, DEMO_DIR):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
+import container_set as image_sets  # noqa: E402
 import run_fsl_first_entry as rfe  # noqa: E402
 import verify_demo  # noqa: E402
 from neurosnake import (  # noqa: E402
@@ -578,9 +579,14 @@ def _render_host_validation_config(
             str(dest_yaml),
             f"DEMO_DIR={phantom_dir}",
             f"DEMO_OUTPUT={output_dir}",
-            f"CONTAINER_DIR={output_dir / 'containers'}",
             "CONTAINER_RUNTIME=apptainer",
             f"NEUROSNAKE_ROOT={REPO_ROOT}",
+            *(
+                f"{name}={value}"
+                for name, value in image_sets.placeholders(
+                    image_sets.role_images(output_dir / "containers", "split", "fast")
+                ).items()
+            ),
         ],
         check=True,
     )

@@ -66,6 +66,6 @@ tckgen:
   cutoff: 0.05
 
 singularity:
-  freesurfer_fsl_ants: "CONTAINER_DIR/freesurfer_fsl_ants.sif"
+  freesurfer_fsl_ants: "IMAGE_FREESURFER_FSL_ANTS"
   synthmorph: "SYNTHMORPH_SIF"
   fs_license: "FS_LICENSE_PATH"

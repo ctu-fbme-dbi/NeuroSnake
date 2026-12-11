@@ -33,7 +33,17 @@ RENDER = DEMO / "render_config.py"
 COPIED_TREE = ("workflow", "demo", "profiles", "VERSION")
 REQUIRED_IMAGES = ("fsl", "ants", "bash_python", "mrtrix_with_fsl", "mrtrix_with_ants")
 FULL_REQUIRED_IMAGES = (*REQUIRED_IMAGES, "freesurfer_fsl_ants")
-PLACEHOLDERS = ("DEMO_DIR", "DEMO_OUTPUT", "CONTAINER_DIR", "CONTAINER_RUNTIME", "NEUROSNAKE_ROOT")
+PLACEHOLDERS = (
+    "DEMO_DIR",
+    "DEMO_OUTPUT",
+    "CONTAINER_RUNTIME",
+    "NEUROSNAKE_ROOT",
+    "IMAGE_FSL",
+    "IMAGE_ANTS",
+    "IMAGE_BASH_PYTHON",
+    "IMAGE_MRTRIX_WITH_FSL",
+    "IMAGE_MRTRIX_WITH_ANTS",
+)
 BUILD_CONTAINERS = ROOT / "workflow" / "scripts" / "build_containers.sh"
 
 
@@ -45,13 +55,15 @@ def _load(name, path):
 
 
 make_phantom = _load("make_phantom_runner_test", MAKE_PHANTOM)
+container_set = _load("container_set_runner_test", DEMO / "container_set.py")
 
 
-def _fake_images(directory, full: bool = False):
+def _fake_images(directory, full: bool = False, image_set: str = "core"):
+    """Write the image files of ``image_set`` (core by default, as run_demo.sh)."""
     directory.mkdir(parents=True, exist_ok=True)
-    stems = FULL_REQUIRED_IMAGES if full else REQUIRED_IMAGES
-    for name in stems:
-        (directory / f"{name}.sif").write_bytes(f"fake image {name}\n".encode())
+    images = container_set.role_images(directory, image_set, "full" if full else "fast")
+    for path in set(images.values()):
+        path.write_bytes(f"fake image {path.stem}\n".encode())
     return directory
 
 
@@ -77,7 +89,7 @@ def _python_bin():
 
 
 def test_record_containers_writes_one_record_per_image(tmp_path):
-    images = _fake_images(tmp_path / "containers")
+    images = _fake_images(tmp_path / "containers", image_set="split")
     output = tmp_path / "run" / "containers.json"
     pairs = [f"{name}={images / f'{name}.sif'}" for name in REQUIRED_IMAGES]
 
@@ -126,7 +138,7 @@ def test_record_containers_rejects_bad_pairs_and_writes_nothing(tmp_path, argume
 
 
 def test_record_containers_rejects_a_repeated_name(tmp_path):
-    image = _fake_images(tmp_path / "containers") / "fsl.sif"
+    image = _fake_images(tmp_path / "containers", image_set="split") / "fsl.sif"
     output = tmp_path / "containers.json"
 
     completed = subprocess.run(
@@ -148,7 +160,7 @@ input_path: "DEMO_DIR/input"
 output_path: "DEMO_OUTPUT"
 singularity:
   runtime: CONTAINER_RUNTIME
-  fsl: "CONTAINER_DIR/fsl.sif"
+  fsl: "IMAGE_FSL"
   env_file_setter: "NEUROSNAKE_ROOT/workflow/scripts/export_vars.sh"
 """
 
@@ -159,9 +171,9 @@ def _render_values(prefix):
     return [
         f"DEMO_DIR={prefix}/phantom",
         f"DEMO_OUTPUT={prefix}/run/output",
-        f"CONTAINER_DIR={prefix}/containers",
         "CONTAINER_RUNTIME=apptainer",
         f"NEUROSNAKE_ROOT={prefix}/repo",
+        f"IMAGE_FSL={prefix}/containers/fsl.sif",
     ]
 
 
@@ -211,7 +223,7 @@ def test_render_config_substitutes_a_value_that_names_another_placeholder_litera
     "arguments",
     [
         ["DEMO_DIR=/x"],
-        ["DEMO_DIR=/x", "DEMO_DIR=/y", "DEMO_OUTPUT=/o", "CONTAINER_DIR=/c", "CONTAINER_RUNTIME=singularity", "NEUROSNAKE_ROOT=/r"],
+        ["DEMO_DIR=/x", "DEMO_DIR=/y", "DEMO_OUTPUT=/o", "IMAGE_FSL=/c/fsl.sif", "CONTAINER_RUNTIME=singularity", "NEUROSNAKE_ROOT=/r"],
         ["NOT_A_PLACEHOLDER=/x"],
         ["DEMO_DIR"],
     ],
@@ -236,13 +248,14 @@ def test_render_config_rejects_missing_unknown_or_repeated_values(tmp_path, argu
 def test_render_config_supports_optional_full_profile_placeholders(tmp_path):
     template = tmp_path / "full.yaml"
     template.write_text(
-        'singularity:\n  freesurfer_fsl_ants: "CONTAINER_DIR/freesurfer_fsl_ants.sif"\n'
+        'singularity:\n  freesurfer_fsl_ants: "IMAGE_FREESURFER_FSL_ANTS"\n'
         '  synthmorph: "SYNTHMORPH_SIF"\n  fs_license: "FS_LICENSE_PATH"\n',
         encoding="utf-8",
     )
     output = tmp_path / "full.resolved.yaml"
     values = [
         *_render_values("/work"),
+        "IMAGE_FREESURFER_FSL_ANTS=/work/containers/freesurfer_fsl_ants.sif",
         "SYNTHMORPH_SIF=/work/containers/synthmorph_latest.sif",
         "FS_LICENSE_PATH=/work/licenses/license.txt",
     ]
@@ -280,7 +293,7 @@ def test_build_containers_demo_full_profile_includes_freesurfer_fsl_ants_without
     # Pre-populate all target SIFs so build_containers.sh skips actual container builds and prints Requested stems.
     out_dir = tmp_path / "sifs"
     out_dir.mkdir()
-    for stem in (*FULL_REQUIRED_IMAGES, "freesurfer", "synthstrip"):
+    for stem in (*FULL_REQUIRED_IMAGES, "neurosnake-core", "freesurfer", "synthstrip"):
         (out_dir / f"{stem}.sif").write_bytes(b"existing sif")
 
     # build_containers.sh delegates the fsl pair to build_fsl_containers.sh, so the profile mapping is
@@ -303,7 +316,7 @@ def test_build_containers_demo_full_profile_includes_freesurfer_fsl_ants_without
         check=False,
     )
     assert demo_res.returncode == 0, demo_res.stderr
-    assert "Requested: bash_python ants fsl mrtrix_with_fsl mrtrix_with_ants" in demo_res.stdout
+    assert "Requested: neurosnake-core\n" in demo_res.stdout
 
     full_res = subprocess.run(
         ["bash", str(scripts_dir / "build_containers.sh"), "--profile", "demo-full"],
@@ -313,10 +326,21 @@ def test_build_containers_demo_full_profile_includes_freesurfer_fsl_ants_without
         check=False,
     )
     assert full_res.returncode == 0, full_res.stderr
-    assert (
-        "Requested: bash_python ants fsl mrtrix_with_fsl mrtrix_with_ants freesurfer_fsl_ants"
-        in full_res.stdout
-    )
+    assert "Requested: neurosnake-core freesurfer_fsl_ants\n" in full_res.stdout
+
+    for profile, requested in (
+        ("split", "bash_python ants fsl mrtrix_with_fsl mrtrix_with_ants"),
+        ("split-full", "bash_python ants fsl mrtrix_with_fsl mrtrix_with_ants freesurfer_fsl_ants"),
+    ):
+        result = subprocess.run(
+            ["bash", str(scripts_dir / "build_containers.sh"), "--profile", profile],
+            capture_output=True,
+            text=True,
+            env=env,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr
+        assert f"Requested: {requested}\n" in result.stdout
 
 
 # --- phantom freshness -----------------------------------------------------------
@@ -489,7 +513,7 @@ def test_resolved_config_has_no_placeholders_and_records_the_runtime(dry_run):
 
     config = yaml.safe_load(text)
     assert config["singularity"]["runtime"] == "singularity"
-    assert config["singularity"]["fsl"].endswith("/fsl.sif")
+    assert config["singularity"]["fsl"].endswith("/neurosnake-core.sif")
     assert os.path.realpath(config["output_path"]) == os.path.realpath(dry_run / "output")
     assert config["stochastic_control"]["mode"] == "regression"
     assert config["stochastic_control"]["master_seed"] == 20260804
@@ -839,7 +863,7 @@ def test_execute_refuses_a_run_dir_whose_output_already_holds_files(tmp_path):
 
 def test_execute_refuses_to_start_without_all_five_images(tmp_path):
     fake_bin = _fake_tools(tmp_path)
-    containers = _fake_images(tmp_path / "containers")
+    containers = _fake_images(tmp_path / "containers", image_set="split")
     (containers / "ants.sif").unlink()
 
     completed = subprocess.run(
@@ -852,6 +876,7 @@ def test_execute_refuses_to_start_without_all_five_images(tmp_path):
             DEMO_DIR=tmp_path / "phantom",
             RUN_DIR=tmp_path / "run",
             CONTAINER_DIR=containers,
+            CONTAINER_SET="split",
             CONTAINER_RUNTIME="singularity",
         ),
     )
@@ -859,6 +884,7 @@ def test_execute_refuses_to_start_without_all_five_images(tmp_path):
     assert completed.returncode == 1
     assert "missing container" in completed.stderr
     assert "ants.sif" in completed.stderr
+    assert "--profile split" in completed.stderr
     assert not (tmp_path / "run" / "snakemake.log").exists()
     # The checks run before the phantom is generated or any output is written.
     assert not (tmp_path / "phantom").exists()
@@ -1440,3 +1466,77 @@ def test_fast_dry_run_keeps_the_four_core_plan_without_the_mrtrix_engine(dry_run
         layer.endswith(("config_demo_full.yaml", "config_full.resolved.yaml"))
         for layer in plan["config_layers"]
     )
+
+
+# --- image sets -------------------------------------------------------------------
+
+
+def test_unknown_container_set_is_rejected_before_anything_runs(tmp_path):
+    completed = subprocess.run(
+        ["bash", str(RUN_DEMO), "--execute"],
+        capture_output=True,
+        text=True,
+        check=False,
+        env=_env([_python_bin()], DEMO_DIR=tmp_path / "phantom", CONTAINER_SET="bogus"),
+    )
+
+    assert completed.returncode == 2
+    assert "CONTAINER_SET must be core or split" in completed.stderr
+    assert not (tmp_path / "phantom").exists()
+
+
+def test_execute_without_the_core_image_names_it_and_its_build_profile(tmp_path):
+    fake_bin = _fake_tools(tmp_path)
+    containers = _fake_images(tmp_path / "containers", image_set="split")
+
+    completed = subprocess.run(
+        ["bash", str(RUN_DEMO), "--execute"],
+        capture_output=True,
+        text=True,
+        check=False,
+        env=_env(
+            [fake_bin, _python_bin()],
+            DEMO_DIR=tmp_path / "phantom",
+            RUN_DIR=tmp_path / "run",
+            CONTAINER_DIR=containers,
+            CONTAINER_RUNTIME="singularity",
+        ),
+    )
+
+    assert completed.returncode == 1
+    assert "neurosnake-core.sif" in completed.stderr
+    assert "--profile demo" in completed.stderr
+    assert not (tmp_path / "phantom").exists()
+
+
+@pytest.mark.parametrize("image_set", ["core", "split"])
+def test_execute_renders_and_records_the_images_of_the_chosen_set(tmp_path, image_set):
+    fake_bin = _fake_tools(tmp_path)
+    containers = _fake_images(tmp_path / "containers", image_set=image_set)
+    run_dir = tmp_path / "run"
+
+    subprocess.run(
+        ["bash", str(RUN_DEMO), "--execute"],
+        capture_output=True,
+        text=True,
+        check=False,
+        env=_env(
+            [fake_bin, _python_bin()],
+            DEMO_DIR=tmp_path / "phantom",
+            RUN_DIR=run_dir,
+            CONTAINER_DIR=containers,
+            CONTAINER_SET=image_set,
+            CONTAINER_RUNTIME="singularity",
+            CORES="2",
+        ),
+    )
+
+    expected = container_set.role_images(containers, image_set, "fast")
+    singularity = yaml.safe_load((run_dir / "config.resolved.yaml").read_text(encoding="utf-8"))["singularity"]
+    assert singularity["fsl"] == str(expected["fsl"])
+    assert singularity["mrtrix"] == str(expected["mrtrix_with_fsl"])
+    assert singularity["mrtrix_ants"] == str(expected["mrtrix_with_ants"])
+    records = json.loads((run_dir / "containers.json").read_text(encoding="utf-8"))
+    assert {record["name"]: record["path"] for record in records} == {
+        role: str(path.resolve()) for role, path in expected.items()
+    }

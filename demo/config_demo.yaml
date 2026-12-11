@@ -4,7 +4,7 @@
 # the run directory. Edit settings here, not paths:
 #   DEMO_DIR                phantom directory (inputs)
 #   DEMO_OUTPUT             pipeline output: <RUN_DIR>/output, fresh for each run
-#   CONTAINER_DIR           directory of <name>.sif images
+#   IMAGE_<ROLE>            image file of each role, from demo/container_set.py
 #   CONTAINER_RUNTIME       singularity or apptainer
 #   NEUROSNAKE_ROOT           this checkout
 #
@@ -219,14 +219,14 @@ singularity:
   enabled: True
   # Written from the auto-detected or CONTAINER_RUNTIME value.
   runtime: CONTAINER_RUNTIME
-  fsl: "CONTAINER_DIR/fsl.sif"
+  fsl: "IMAGE_FSL"
   # Preprocessing is MRtrix-based (mrconvert/dwidenoise/mrdegibbs), so the
   # demo needs this image even though tractography here is FSL-only.
-  mrtrix: "CONTAINER_DIR/mrtrix_with_fsl.sif"
+  mrtrix: "IMAGE_MRTRIX_WITH_FSL"
   # dwibiascorrect needs MRtrix and ANTs (N4) in the same image.
-  mrtrix_ants: "CONTAINER_DIR/mrtrix_with_ants.sif"
-  ants: "CONTAINER_DIR/ants.sif"
-  bash_python: "CONTAINER_DIR/bash_python.sif"
+  mrtrix_ants: "IMAGE_MRTRIX_WITH_ANTS"
+  ants: "IMAGE_ANTS"
+  bash_python: "IMAGE_BASH_PYTHON"
   env_file_setter: "NEUROSNAKE_ROOT/workflow/scripts/export_vars.sh"
   fs_license: ""
 

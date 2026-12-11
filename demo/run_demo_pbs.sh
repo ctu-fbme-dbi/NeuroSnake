@@ -17,7 +17,9 @@
 #
 # Required environment (fails clearly when missing):
 #   NEUROSNAKE_CONDA_ENV  conda environment whose bin/ holds snakemake
-#   CONTAINER_DIR         directory of the demo .sif images (5 for fast; +freesurfer_fsl_ants for full)
+#   CONTAINER_DIR         directory of the demo .sif images: neurosnake-core.sif (or the five
+#                         per-tool images with CONTAINER_SET=split), plus
+#                         freesurfer_fsl_ants.sif for DEMO_PROFILE=full
 #   FS_LICENSE            path to FreeSurfer license.txt (required when DEMO_PROFILE=full and DEMO_MODE!=dryrun)
 #
 # Optional:
@@ -25,7 +27,8 @@
 #                         short job first to check the plan, then execute in another.
 #   RUN_DIR               run directory (default: demo/runs/pbs-<jobid>). Set it to a
 #                         scratch path if the site keeps job output there.
-#   DEMO_DIR, DEMO_PROFILE, CONTAINER_RUNTIME, SYNTHMORPH_SIF and FS_LICENSE are passed through to run_demo.sh.
+#   DEMO_DIR, DEMO_PROFILE, CONTAINER_SET, CONTAINER_RUNTIME, SYNTHMORPH_SIF and FS_LICENSE
+#                         are passed through to run_demo.sh.
 #
 # Submit from the repository root. A git checkout must be on a branch with no
 # uncommitted tracked changes; the job refuses any other checkout before it plans.

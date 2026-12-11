@@ -1114,6 +1114,8 @@ def _check_run_directory(demo: Demo) -> None:
     if missing_names:
         raise VerificationError(f"containers.json lacks required image(s): {missing_names}")
     problems = []
+    # Several names may share one image (the core set): hash each file once.
+    digests: dict[Path, str] = {}
     for name, entry in records.items():
         path = Path(str(entry.get("path", "")))
         if not path.is_file():
@@ -1125,8 +1127,11 @@ def _check_run_directory(demo: Demo) -> None:
             problems.append(f"{name}: size_bytes {size!r} differs from {actual_size}")
         if not SHA256_RE.fullmatch(str(entry.get("sha256"))):
             problems.append(f"{name}: sha256 is not a hex digest")
-        elif demo.recompute_containers and _sha256_file(path) != entry["sha256"]:
-            problems.append(f"{name}: sha256 differs from the image on disk")
+        elif demo.recompute_containers:
+            if path not in digests:
+                digests[path] = _sha256_file(path)
+            if digests[path] != entry["sha256"]:
+                problems.append(f"{name}: sha256 differs from the image on disk")
     if problems:
         raise VerificationError("; ".join(problems))
 
