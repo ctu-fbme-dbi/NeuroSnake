@@ -77,6 +77,11 @@ what the release contains and its known limitations.
 ### Pinned versions
 
 Container defaults: FSL 6.0.7.22, MRtrix3 3.0.8, ANTs 2.6.5, FreeSurfer 8.1.0.
+The default configuration uses two images: `neurosnake-core.sif` (FSL, MRtrix3 and
+ANTs in one image) and `freesurfer_fsl_ants.sif`. The per-tool images (`fsl`,
+`mrtrix_with_fsl`, `mrtrix_with_ants`, `ants`, `bash_python`, `freesurfer`) remain
+available for each configuration key, and the demo runs with either set
+(`CONTAINER_SET=core` or `split`). Every definition now defaults to ANTs 2.6.5.
 The host environment is pinned in `environment.yaml`. SynthStrip has no default tag
 and needs `SYNTHSTRIP_VERSION`. See [Reproducibility](reproducibility.md).
 

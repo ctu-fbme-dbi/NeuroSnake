@@ -60,22 +60,24 @@ manifest and exports the active threshold catalog alongside `verification.json`.
   - **FSL first-entry (`fsl_first_entry`):** companion `demo/run_fsl_first_entry.py` reuses the sealed `fsl_probtrackx_receipt.json` causal inputs and RNG seed while adding `--stop=<union_target_mask>` under `fsl_first_entry/`.
   - **MRtrix3 shared-tractogram pair (`mrtrix_traversal` & `mrtrix_first_entry`):** single-shell CSD (`dwinormalise` and `dwi2fod csd`) and one untruncated `tckgen` draw per hemisphere, scored for full-path `traversal` and bidirectional two-arm `first_entry`.
 - **Parity & agreement companions:** `demo/check_find_the_biggest.py --require-measured-container` verifies 100% voxel-for-voxel parity against container `find_the_biggest` on all unique-maximum and zero-signal seed voxels; `demo/compute_demo_agreement.py` summarises within-backend route agreement.
-- **Containers:** 5 images (`fsl`, `ants`, `bash_python`, `mrtrix_with_fsl`, `mrtrix_with_ants`). No FreeSurfer image or `FS_LICENSE` is required.
+- **Containers:** `neurosnake-core.sif` (FSL, MRtrix3 and ANTs), or with `CONTAINER_SET=split` the 5 per-tool images (`fsl`, `ants`, `bash_python`, `mrtrix_with_fsl`, `mrtrix_with_ants`). No FreeSurfer image or `FS_LICENSE` is required.
 
 ### `full` (`DEMO_PROFILE=full`, >= 18 local cores / >= 20 PBS CPUs)
 
 - **Registration backends (all 3):** `ants`, `fsl` (`flirt`/`fnirt` with the phantom's synthetic templates), and `fs` (`mri_synthmorph` rigid MNI-to-T1 + `antsApplyTransforms` T1-to-DWI).
 - **Tractography & readouts (5 routes across all 3 backends):** everything in `fast` across `ants`, `fsl`, and `fs`, plus the production MRtrix3 composite engine (`mrtrix_p3`, `p3_native_union_stop`, 5000 starts/voxel, `mrtrix_nifti_export: true`, and exact per-seed streamline ledger in `p3_postanalysis/seed_maps.npz`).
 - **Agreement matrix:** `demo/compute_demo_agreement.py` emits both cross-backend registration dice/WTA agreement (`ants` vs `fsl`, `ants` vs `fs`, `fsl` vs `fs`) and within-backend 5-route agreement.
-- **Containers & license:** requires the 5 `fast` images plus `freesurfer_fsl_ants.sif` (and optional `SYNTHMORPH_SIF`; falls back to `CONTAINER_DIR/synthmorph_latest.sif` or `CONTAINER_DIR/synthmorph.sif` if present, else `CONTAINER_DIR/freesurfer_fsl_ants.sif`). `DEMO_PROFILE=full --execute` also requires `FS_LICENSE` pointing to a readable FreeSurfer license file that you supply (never fabricated by the runner) to satisfy production preflight; the runner and preflight check that the path exists and is readable, not the file's content.
+- **Containers & license:** requires the `fast` images plus `freesurfer_fsl_ants.sif` (and optional `SYNTHMORPH_SIF`; falls back to `CONTAINER_DIR/synthmorph_latest.sif` or `CONTAINER_DIR/synthmorph.sif` if present, else `CONTAINER_DIR/freesurfer_fsl_ants.sif`). `DEMO_PROFILE=full --execute` also requires `FS_LICENSE` pointing to a readable FreeSurfer license file that you supply (never fabricated by the runner) to satisfy production preflight; the runner and preflight check that the path exists and is readable, not the file's content.
 
 ## Building containers and running
 
 Build the container set once:
 
 ```bash
-bash workflow/scripts/build_containers.sh --profile demo       # fast profile (5 images)
-bash workflow/scripts/build_containers.sh --profile demo-full  # full profile (+ freesurfer_fsl_ants)
+bash workflow/scripts/build_containers.sh --profile demo        # fast profile (neurosnake-core)
+bash workflow/scripts/build_containers.sh --profile demo-full   # full profile (+ freesurfer_fsl_ants)
+bash workflow/scripts/build_containers.sh --profile split       # per-tool images, CONTAINER_SET=split
+bash workflow/scripts/build_containers.sh --profile split-full  # per-tool images + freesurfer_fsl_ants
 ```
 
 Dry run first, then execute:
@@ -93,6 +95,7 @@ Environment variables:
 | `DEMO_DIR` | `demo/phantom` | phantom input directory |
 | `CORES` | `4` (`fast`) / `18` (`full`) | CPU cores for planning and `--execute` |
 | `CONTAINER_DIR` | `profiles/containers` | directory holding `.sif` container images |
+| `CONTAINER_SET` | `core` | `core`: `neurosnake-core.sif` for FSL, MRtrix3 and ANTs; `split`: the 5 per-tool images. `containers.json` records the same role names for both |
 | `SYNTHMORPH_SIF` | auto-resolved (`full`) | optional path to a standalone SynthMorph `.sif`; otherwise `CONTAINER_DIR/synthmorph_latest.sif` or `CONTAINER_DIR/synthmorph.sif` if present, else `CONTAINER_DIR/freesurfer_fsl_ants.sif` |
 | `FS_LICENSE` | unset | path to a real FreeSurfer license file; required only for `DEMO_PROFILE=full` `--execute` (bound and exported into Apptainer/Singularity) |
 | `RUN_DIR` | `demo/runs/<UTC time>` | directory for resolved configs, logs, reports, and `RUN_DIR/output` |

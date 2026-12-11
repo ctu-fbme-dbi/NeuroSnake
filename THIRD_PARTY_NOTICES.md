@@ -7,11 +7,11 @@ its terms.
 
 | Component | Used by | Terms |
 |---|---|---|
-| FSL | `fsl`, `mrtrix_with_fsl`, `freesurfer`, `freesurfer_fsl_ants` | FSL licence: free for non-commercial use only. <https://fsl.fmrib.ox.ac.uk/fsl/docs/license.html> |
+| FSL | `neurosnake-core`, `fsl`, `mrtrix_with_fsl`, `freesurfer`, `freesurfer_fsl_ants` | FSL licence: free for non-commercial use only. <https://fsl.fmrib.ox.ac.uk/fsl/docs/license.html> |
 | FreeSurfer, SynthStrip, SynthMorph | `freesurfer`, `freesurfer_fsl_ants`, `synthstrip` | FreeSurfer Software License; some tools also need a personal licence key. <https://surfer.nmr.mgh.harvard.edu/fswiki/FreeSurferSoftwareLicense> |
 | MATLAB Runtime R2019b | `freesurfer`, `freesurfer_fsl_ants` | MathWorks licence. The recipes run the installer with `-agreeToLicense yes`, so building the image accepts it on your behalf. |
-| MRtrix3 | `mrtrix_with_fsl`, `mrtrix_with_ants` | Mozilla Public License 2.0 |
-| ANTs | `ants`, `mrtrix_with_ants`, `freesurfer_fsl_ants` | Apache License 2.0 |
+| MRtrix3 | `neurosnake-core`, `mrtrix_with_fsl`, `mrtrix_with_ants` | Mozilla Public License 2.0 |
+| ANTs | `neurosnake-core`, `ants`, `mrtrix_with_ants`, `freesurfer_fsl_ants` | Apache License 2.0 |
 | Debian, Ubuntu and Python base images | all | terms of their packages |
 
 Do not redistribute or publish built images without checking these terms. In

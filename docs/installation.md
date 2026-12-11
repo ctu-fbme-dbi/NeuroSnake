@@ -71,24 +71,34 @@ Images are generated locally and are not committed to Git. Definitions live unde
     in the repository before you build. The recipes download upstream software
     without pinned checksums.
 
-| Configuration key | Principal tools |
-|---|---|
-| `singularity.fsl` | FSL |
-| `singularity.mrtrix` | MRtrix3 and FSL |
-| `singularity.ants` | ANTs |
-| `singularity.freesurfer` | FreeSurfer and SynthStrip |
-| `singularity.freesurfer_fsl_ants` | FreeSurfer, FSL, and ANTs |
-| `singularity.mrtrix_ants` | MRtrix3 and ANTs |
-| `singularity.bash_python` | portable shell/Python utilities |
+The default configuration uses two images: `neurosnake-core.sif` (FSL, MRtrix3
+and ANTs) for the FSL, MRtrix, ANTs and shell rules, and `freesurfer_fsl_ants.sif`
+(FreeSurfer, FSL and ANTs) for the FreeSurfer rules. Each configuration key can
+point at another image instead, for example a per-tool image from the right-hand
+column. Images that are mixed must hold the same tool versions.
 
-`singularity.synthmorph` points to `freesurfer_fsl_ants.sif`, which contains
-`mri_synthmorph`; no separate SynthMorph definition exists. Running SynthMorph needs
-no licence key, but FreeSurfer stages need a user-supplied `FS_LICENSE` file.
+| Configuration key | Default image | Per-tool alternative |
+|---|---|---|
+| `singularity.fsl` | `neurosnake-core.sif` | `fsl.sif` (FSL) |
+| `singularity.mrtrix` | `neurosnake-core.sif` | `mrtrix_with_fsl.sif` (MRtrix3 and FSL) |
+| `singularity.ants` | `neurosnake-core.sif` | `ants.sif` (ANTs) |
+| `singularity.mrtrix_ants` | `neurosnake-core.sif` | `mrtrix_with_ants.sif` (MRtrix3 and ANTs) |
+| `singularity.bash_python` | `neurosnake-core.sif` | `bash_python.sif` (shell utilities) |
+| `singularity.freesurfer`, `singularity.synthstrip` | `freesurfer_fsl_ants.sif` | `freesurfer.sif` (FreeSurfer and FSL) |
+| `singularity.synthmorph`, `singularity.freesurfer_fsl_ants` | `freesurfer_fsl_ants.sif` | none |
 
-Build a selected profile:
+`freesurfer_fsl_ants.sif` contains `mri_synthmorph`; no separate SynthMorph
+definition exists. Running SynthMorph needs no licence key, but FreeSurfer stages
+need a user-supplied `FS_LICENSE` file.
+
+Build a profile:
 
 ```bash
-bash workflow/scripts/build_containers.sh --profile demo
+bash workflow/scripts/build_containers.sh --profile demo        # neurosnake-core
+bash workflow/scripts/build_containers.sh --profile demo-full   # + freesurfer_fsl_ants
+bash workflow/scripts/build_containers.sh --profile split       # the five per-tool images
+bash workflow/scripts/build_containers.sh --profile split-full  # per-tool images + freesurfer_fsl_ants
+bash workflow/scripts/build_containers.sh --profile all         # every definition
 ```
 
 Or build an individual definition:

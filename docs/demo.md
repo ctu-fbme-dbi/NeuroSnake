@@ -29,9 +29,10 @@ bash demo/run_demo.sh --execute
 | `fast` | `bash demo/run_demo.sh` | 4 | 16 GB | none | `ants` | 4 (`fsl_visit_count`, `fsl_first_entry`, `mrtrix_traversal`, `mrtrix_first_entry`) | 66 |
 | `full` | `DEMO_PROFILE=full CORES=18 bash demo/run_demo.sh` | 18 local, 20 on PBS | 24 GB | none | `ants`, `fsl`, `fs` (SynthMorph) | 5 (`fast` routes across all 3 backends + `mrtrix_p3`) | 256 |
 
-- **`fast` mode** runs on 4 CPU cores with 5 containers (`fsl`, `ants`,
-  `bash_python`, `mrtrix_with_fsl`, `mrtrix_with_ants`). No FreeSurfer container
-  or `FS_LICENSE` is needed.
+- **`fast` mode** runs on 4 CPU cores with one container, `neurosnake-core.sif`
+  (FSL, MRtrix3 and ANTs). `CONTAINER_SET=split` runs it with the five per-tool
+  images instead (`fsl`, `ants`, `bash_python`, `mrtrix_with_fsl`,
+  `mrtrix_with_ants`). No FreeSurfer container or `FS_LICENSE` is needed.
 - **`full` mode** expands registration across all three supported backends
   (`ants`, `fsl` FLIRT/FNIRT, and `fs` `mri_synthmorph` rigid MNI-to-T1 + ANTs
   T1-to-DWI) and adds the MRtrix3 composite-target engine of the presets
@@ -134,7 +135,7 @@ isotropic tissue, plus an exclusion-sealed pocket:
    `p3_postanalysis/seed_maps.npz` ledgers across `ants`, `fsl`, and `fs`.
 5. **Companion analyses & publication figures:**
    - `demo/check_find_the_biggest.py` runs FSL `find_the_biggest` inside
-     `fsl.sif` across all active FSL traversal and first-entry cells, verifying
+     the FSL image across all active FSL traversal and first-entry cells, verifying
      `100%` voxel-for-voxel agreement with NeuroSnake's unthresholded WTA on all
      unique-positive-maximum and zero-signal seed voxels (while documenting
      `find_the_biggest`'s first-listed tie breaking vs NeuroSnake's typed `TIE`
@@ -178,7 +179,9 @@ bash demo/run_demo.sh
 bash demo/run_demo.sh --execute
 ```
 
-For `DEMO_PROFILE=full`, build with `--profile demo-full` and pass `CORES=18`
+For the per-tool images, build with `--profile split` and run with
+`CONTAINER_SET=split`. For `DEMO_PROFILE=full`, build with `--profile demo-full`
+(or `split-full`) and pass `CORES=18`
 and `FS_LICENSE=/path/to/license.txt` on `--execute`. If a run fails, attach
 `<RUN_DIR>/output/.neurosnake/attempts/<attempt>/` (named in
 `<RUN_DIR>/attempt.txt`), `<RUN_DIR>/verification.json`, and `wsl --version`.

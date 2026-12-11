@@ -23,18 +23,25 @@ default. No definition defaults to `latest`.
 
 | Definition | Defaults |
 | --- | --- |
+| `neurosnake-core.def` | FSL 6.0.7.22, MRtrix3 3.0.8, ANTs 2.6.5 |
 | `ants.def` | ANTs 2.6.5 |
 | `fsl.def` | FSL 6.0.7.22 |
 | `mrtrix_with_fsl.def` | MRtrix3 3.0.8, FSL 6.0.7.22 |
 | `mrtrix_with_ants.def` | MRtrix3 3.0.8, ANTs 2.6.5 |
 | `freesurfer.def` | FreeSurfer 8.1.0, FSL 6.0.7.22 |
-| `freesurfer_fsl_ants.def` | FreeSurfer 8.1.0, FSL 6.0.7.22, ANTs 2.6.2 |
+| `freesurfer_fsl_ants.def` | FreeSurfer 8.1.0, FSL 6.0.7.22, ANTs 2.6.5 |
 | `synthstrip.def` | no default; `SYNTHSTRIP_VERSION` must be given |
 
+`neurosnake-core.def` installs FSL, MRtrix3 and ANTs with the same commands as
+`fsl.def`, `mrtrix_with_fsl.def` and `ants.def`, so the core image and the per-tool
+images hold the same tool versions. The default configuration uses the core image;
+the per-tool images remain an alternative for each configuration key.
+
 The tested runs used `mri_synthstrip` of FreeSurfer 8.1.0 from `freesurfer.sif`,
-not the SynthStrip image. `freesurfer_fsl_ants.def` defaults to ANTs 2.6.2 when
-built directly; `workflow/scripts/build_containers.sh` passes `ANTS_VERSION` (2.6.5
-unless set), so an image built with that script holds ANTs 2.6.5.
+not the SynthStrip image; the default configuration now takes it from
+`freesurfer_fsl_ants.sif`, which installs the same FreeSurfer package. Earlier,
+`freesurfer_fsl_ants.def` defaulted to ANTs 2.6.2 when built directly; every
+definition and `workflow/scripts/build_containers.sh` now default to ANTs 2.6.5.
 
 Definition pinning and runtime image identity play complementary roles:
 
@@ -213,7 +220,7 @@ What the code enforces, and what is only a size estimate:
 |---|---|---|
 | Cores | `demo/run_demo.sh` refuses `DEMO_PROFILE=full` below 18 cores; `neurosnake run` refuses the frozen MRtrix P3 profile when `--cores` is below its 18 `tckgen` threads; `run_demo_pbs.sh` refuses fewer than 20 CPUs for the full profile. The fast demo has no minimum (`CORES` defaults to 4). | The 4-core figure is the default the recorded fast runs used. |
 | Memory | None for the demo. `--memory-mb` is a Snakemake scheduling budget, and in a cluster job it is derived from the job's memory limit. | 16 GB (fast) and 24 GB (full) are estimates; memory use was not recorded in any run. |
-| Disk | None. | Recorded in demo runs: the five fast images are about 12.7 GB, `freesurfer_fsl_ants.sif` adds about 19.8 GB; the output tree is about 0.6 GB (fast, 594 files) and about 2.7 GB (full, 1879 files). Intermediate and image-build space is not recorded. |
+| Disk | None. | Recorded in demo runs with the per-tool images: the five fast images are about 12.7 GB, `freesurfer_fsl_ants.sif` adds about 19.8 GB; the output tree is about 0.6 GB (fast, 594 files) and about 2.7 GB (full, 1879 files). Intermediate and image-build space is not recorded. |
 | Wall time | None. | Recorded Snakemake wall time: fast 2520 s and 4415 s on two different hosts (the timing records do not state core count or CPU), full 8449 s. Fast demo wall times on your machine may differ by a factor of two. |
 | FreeSurfer licence | Only for the `fs` registration route: preflight needs the `singularity.fs_license` path to exist, and `run_demo.sh` needs `FS_LICENSE` to be a readable file for `DEMO_PROFILE=full --execute`. Neither checks the file's content. | |
 | Container runtime | `apptainer` or `singularity` must be on `PATH` for `--execute` and for a full preflight; planning with `--static-validation` (the dry-run default of the demo) needs none. | |
