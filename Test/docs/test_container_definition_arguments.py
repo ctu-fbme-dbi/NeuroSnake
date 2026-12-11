@@ -233,3 +233,16 @@ def test_build_script_forwards_versions_to_the_fsl_builder():
 
     for assignment in ('FSL_VERSION="$fsl_version"', 'ANTS_VERSION="$ants_version"'):
         assert assignment in delegation
+
+
+@pytest.mark.parametrize("name", ["freesurfer.def", "freesurfer_fsl_ants.def"])
+def test_freesurfer_definitions_download_from_the_current_distribution_path(name):
+    """FreeSurfer serves releases under /pub/dist/; the /ftp/dist/ tree returns 404."""
+    source = (DEFINITIONS / name).read_text(encoding="utf-8")
+
+    assert "surfer.nmr.mgh.harvard.edu/ftp/dist" not in source
+    assert (
+        "https://surfer.nmr.mgh.harvard.edu/pub/dist/freesurfer/$resolved_freesurfer/"
+        "freesurfer_ubuntu22-${resolved_freesurfer}_amd64.deb"
+    ) in source
+    assert "curl -fsSL https://surfer.nmr.mgh.harvard.edu/pub/dist/freesurfer/ \\" in source

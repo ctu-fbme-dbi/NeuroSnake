@@ -128,7 +128,7 @@ From: ubuntu:22.04
     requested_freesurfer='{{ FREESURFER_VERSION }}'
     if [ "$requested_freesurfer" = "latest" ]; then
         resolved_freesurfer="$(
-            curl -fsSL https://surfer.nmr.mgh.harvard.edu/ftp/dist/freesurfer/ \
+            curl -fsSL https://surfer.nmr.mgh.harvard.edu/pub/dist/freesurfer/ \
                 | grep -oE 'href="[0-9]+\.[0-9]+\.[0-9]+/' \
                 | sed -E 's/href="([^/]+)\/$/\1/' \
                 | sort -V \
@@ -146,7 +146,7 @@ From: ubuntu:22.04
     freesurfer_deb='{{ FREESURFER_DEB }}'
     if [ "$freesurfer_deb" = "download" ]; then
         curl -fL --retry 3 -o /tmp/freesurfer.deb \
-            "https://surfer.nmr.mgh.harvard.edu/ftp/dist/freesurfer/$resolved_freesurfer/freesurfer_ubuntu22-${resolved_freesurfer}_amd64.deb"
+            "https://surfer.nmr.mgh.harvard.edu/pub/dist/freesurfer/$resolved_freesurfer/freesurfer_ubuntu22-${resolved_freesurfer}_amd64.deb"
         freesurfer_deb=/tmp/freesurfer.deb
     fi
 
