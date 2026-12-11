@@ -117,8 +117,8 @@ Verify every selected `singularity` path and, for applicable
 FreeSurfer routes, `fs_license`:
 
 ```bash
-ls -lh /path/to/containers/fsl.sif
-apptainer inspect /path/to/containers/fsl.sif
+ls -lh /path/to/containers/neurosnake-core.sif
+apptainer inspect /path/to/containers/neurosnake-core.sif
 ```
 
 Build documented images with `workflow/scripts/build_containers.sh`.

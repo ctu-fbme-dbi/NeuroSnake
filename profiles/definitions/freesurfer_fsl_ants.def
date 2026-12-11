@@ -330,7 +330,7 @@ From: ubuntu:22.04
     This container includes:
     - FreeSurfer 8.1.0 (default)
     - FSL 6.0.7.22 (default)
-    - ANTs 2.6.2 (default)
+    - ANTs 2.6.5 (default)
     - MATLAB Runtime 2019b (v97)
 
     Usage:

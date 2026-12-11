@@ -1505,7 +1505,8 @@ def test_execute_without_the_core_image_names_it_and_its_build_profile(tmp_path)
 
     assert completed.returncode == 1
     assert "neurosnake-core.sif" in completed.stderr
-    assert "--profile demo" in completed.stderr
+    assert "--profile demo " in completed.stderr or completed.stderr.rstrip().endswith("--profile demo")
+    assert "CONTAINER_SET=split" in completed.stderr
     assert not (tmp_path / "phantom").exists()
 
 

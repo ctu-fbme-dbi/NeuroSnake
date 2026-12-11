@@ -61,3 +61,27 @@ def test_mixed_set_config_is_accepted(tmp_path):
     assert singularity.fsl == "profiles/containers/fsl.sif"
     for key in CORE_KEYS[1:]:
         assert getattr(singularity, key) == "profiles/containers/neurosnake-core.sif"
+
+
+def test_hpc_quick_start_renders_the_demo_with_image_placeholders():
+    text = (ROOT / "docs" / "hpc.md").read_text(encoding="utf-8")
+    block = text.split("python demo/render_config.py", 1)[1].split("```", 1)[0]
+
+    assert "CONTAINER_DIR=" not in block
+    assert "demo/container_set.py" in text
+    assert "--placeholders" in text
+
+
+def test_freesurfer_definition_help_names_the_default_ants_version():
+    text = (ROOT / "profiles" / "definitions" / "freesurfer_fsl_ants.def").read_text(encoding="utf-8")
+
+    assert "ANTs 2.6.5 (default)" in text
+    assert "2.6.2" not in text
+
+
+@pytest.mark.parametrize("name", ["masks.md", "troubleshooting.md"])
+def test_doc_examples_use_the_default_core_image(name):
+    text = (ROOT / "docs" / name).read_text(encoding="utf-8")
+
+    assert "containers/fsl.sif" not in text
+    assert "neurosnake-core.sif" in text

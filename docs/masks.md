@@ -228,12 +228,13 @@ With a host FSL installation (`FSLDIR` set, so the atlas is at
 python workflow/scripts/build_thalamus_masks.py --output /data/study/masks/thalamic_new
 ```
 
-With the FSL container. `FSLDIR` is `/opt/fsl` in `profiles/definitions/fsl.def`.
-Copy the atlas folder once, then point the script at the copy:
+With the FSL container. `FSLDIR` is `/opt/fsl` in `neurosnake-core.def` and in
+the per-tool `fsl.def`; use the image of `singularity.fsl`. Copy the atlas folder
+once, then point the script at the copy:
 
 ```bash
 mkdir -p /data/study/fsl-atlases
-apptainer exec --bind /data/study profiles/containers/fsl.sif sh -c \
+apptainer exec --bind /data/study profiles/containers/neurosnake-core.sif sh -c \
   'cp -r /opt/fsl/data/atlases/HarvardOxford /opt/fsl/data/atlases/HarvardOxford-*.xml /data/study/fsl-atlases/'
 python workflow/scripts/build_thalamus_masks.py --atlas-dir /data/study/fsl-atlases \
   --output /data/study/masks/thalamic_new

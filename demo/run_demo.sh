@@ -71,7 +71,11 @@ overlay_args=()
 synthmorph_sif=""
 fs_license_path=""
 build_profile_hint="demo"
-[[ "$container_set" == core ]] || build_profile_hint="split"
+set_hint=" (or set CONTAINER_SET=split to use the per-tool images)"
+if [[ "$container_set" != core ]]; then
+    build_profile_hint="split"
+    set_hint=" (or set CONTAINER_SET=core to use neurosnake-core.sif)"
+fi
 # Full mode only: the rules that the fast mode also runs keep the thread counts
 # they get there on 4 cores so shared preprocessing/ANTs outputs match fast mode.
 pinned_threads=()
@@ -163,7 +167,7 @@ if [[ "$mode" == execute ]]; then
         || die "$container_runtime not found on PATH"
     for image in "${image_files[@]}"; do
         [[ -f "$image" ]] \
-            || die "missing container $image (CONTAINER_SET=$container_set); build with: bash workflow/scripts/build_containers.sh --profile $build_profile_hint"
+            || die "missing container $image (CONTAINER_SET=$container_set); build with: bash workflow/scripts/build_containers.sh --profile $build_profile_hint$set_hint"
     done
     if [[ "$profile" == full ]]; then
         [[ -f "$synthmorph_sif" ]] \

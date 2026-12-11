@@ -390,6 +390,11 @@ def test_sealed_input_manifest_is_an_internal_snakemake_override(tmp_path: Path)
 
 def test_rendered_demo_config_passes_static_validation(tmp_path: Path):
     rendered = tmp_path / "config_demo.yaml"
+    core = tmp_path / "containers" / "neurosnake-core.sif"
+    images = [
+        f"IMAGE_{role}={core}"
+        for role in ("FSL", "ANTS", "BASH_PYTHON", "MRTRIX_WITH_FSL", "MRTRIX_WITH_ANTS")
+    ]
     subprocess.run(
         [
             sys.executable,
@@ -398,15 +403,16 @@ def test_rendered_demo_config_passes_static_validation(tmp_path: Path):
             str(rendered),
             f"DEMO_DIR={tmp_path / 'phantom'}",
             f"DEMO_OUTPUT={tmp_path / 'output'}",
-            f"CONTAINER_DIR={tmp_path / 'containers'}",
             "CONTAINER_RUNTIME=apptainer",
             f"NEUROSNAKE_ROOT={ROOT}",
+            *images,
         ],
         check=True,
         capture_output=True,
     )
     spec = resolve_run_spec([rendered])
     assert spec.config.singularity.runtime == "apptainer"
+    assert spec.config.singularity.fsl == str(core)
 
 
 def test_sigterm_during_run_records_interrupted_attempt(tmp_path: Path, monkeypatch):

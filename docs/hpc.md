@@ -43,14 +43,17 @@ site file in this order: `--site FILE`, then `$NEUROSNAKE_SITE`, then
    ```
 
 2. Generate the synthetic demo phantom and render its study configuration.
-   Use absolute paths for `<dir>`. The demo needs the five containers listed in
-   `demo/README.md`.
+   Use absolute paths for `<dir>`. `<containers>` holds the images of the chosen
+   set: `neurosnake-core.sif` (`--set core`) or the five per-tool images listed in
+   `demo/README.md` (`--set split`).
 
    ```bash
    python demo/make_phantom.py --output <dir>/phantom
+   mapfile -t images < <(python demo/container_set.py --container-dir <containers> \
+     --set core --profile fast --placeholders)
    python demo/render_config.py demo/config_demo.yaml <dir>/demo.yaml \
      DEMO_DIR=<dir>/phantom DEMO_OUTPUT=<dir>/output \
-     CONTAINER_DIR=<containers> CONTAINER_RUNTIME=apptainer NEUROSNAKE_ROOT=$PWD
+     CONTAINER_RUNTIME=apptainer NEUROSNAKE_ROOT=$PWD "${images[@]}"
    ```
 
 3. Preview the plan job. This writes nothing and submits nothing.
