@@ -56,7 +56,7 @@ def test_wsl_env_roots():
     c = _compose("hcp", "wsl", "striosome_matrix")
     assert c["masks"]["path"] == "/data/study/neurosnake/masks"
     assert c["runtime"]["mode"] == "local"
-    assert c["singularity"]["fsl"] == "profiles/containers/fsl.sif"
+    assert c["singularity"]["fsl"] == "profiles/containers/neurosnake-core.sif"
 
 
 def test_thalamus_combo_scaffold():

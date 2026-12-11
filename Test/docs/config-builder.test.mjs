@@ -118,7 +118,7 @@ test("builds one complete striatum config from current templates", () => {
   assert.match(yaml, /compartments:\n\s+- "striosome"/);
   assert.match(yaml, /resources:/);
   assert.match(yaml, /phase_pair:\n\s+- "LR"\n\s+- "RL"/);
-  assert.match(yaml, /fsl: "\/home\/tester\/Github\/NeuroSnake\/profiles\/containers\/fsl\.sif"/);
+  assert.match(yaml, /fsl: "\/home\/tester\/Github\/NeuroSnake\/profiles\/containers\/neurosnake-core\.sif"/);
   assert.match(yaml, /dwi_brain_mask:\n\s+bedpostx: "ants"/);
   assert.match(yaml, /connectivity_weighting: "path_length"/);
   assert.match(yaml, /profile: "p3_native_union_stop"/);
