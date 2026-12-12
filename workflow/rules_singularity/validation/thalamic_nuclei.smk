@@ -1,5 +1,7 @@
 """Optional T1-only FreeSurfer thalamic-nuclei structural reference."""
 
+from neurosnake.freesurfer_recon import clear_pre_created_subject_dir
+
 
 rule freesurfer_thalamic_nuclei_preflight:
     output:
@@ -52,18 +54,19 @@ rule prepare_freesurfer_reconstruction_for_thalamic_nuclei:
     run:
         import os
 
-        os.makedirs(os.path.dirname(str(output.norm)), exist_ok=True)
-        os.makedirs(os.path.dirname(str(output.talairach)), exist_ok=True)
-        os.makedirs(os.path.dirname(str(output.complete)), exist_ok=True)
-        os.makedirs(os.path.join(params.subjects_dir, wildcards.subject, "stats"), exist_ok=True)
-
         if params.mode == "run":
+            # recon-all -i exits when the subject directory exists. Snakemake has created
+            # it (empty) for the declared outputs; remove that empty tree, never a file.
+            clear_pre_created_subject_dir(os.path.join(params.subjects_dir, wildcards.subject))
             shell(
                 "export SUBJECTS_DIR='{params.subjects_dir}'; "
                 "recon-all -sd '{params.subjects_dir}' -s '{wildcards.subject}' "
                 "-i '{input.t1}' -all -parallel -openmp {threads}"
             )
         elif params.mode == "existing":
+            os.makedirs(os.path.dirname(str(output.norm)), exist_ok=True)
+            os.makedirs(os.path.dirname(str(output.talairach)), exist_ok=True)
+            os.makedirs(os.path.join(params.subjects_dir, wildcards.subject, "stats"), exist_ok=True)
             shell("cp -p '{input.existing_aseg}' '{output.aseg}'")
             shell("cp -p '{input.existing_norm}' '{output.norm}'")
             shell("cp -p '{input.existing_wmparc}' '{output.wmparc}'")
@@ -71,6 +74,7 @@ rule prepare_freesurfer_reconstruction_for_thalamic_nuclei:
         else:
             raise ValueError(f"Unsupported FreeSurfer reconstruction mode: {params.mode}")
 
+        os.makedirs(os.path.dirname(str(output.complete)), exist_ok=True)
         with open(output.complete, "w") as handle:
             handle.write(f"mode={params.mode}\n")
 
