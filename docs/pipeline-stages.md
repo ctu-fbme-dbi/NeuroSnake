@@ -13,6 +13,15 @@ rings, performs susceptibility/motion correction, applies bias correction, and
 creates diffusion-space products and QC. The exact phase-encoding behavior
 comes from `dwi_preprocessing.phase_pair` and `rpe_mode`.
 
+Susceptibility and motion correction is FSL topup and eddy, run through MRtrix
+`dwifslpreproc`. eddy uses `--slm=linear` (plus `--data_is_shelled` for
+multi-shell data) and, by default, `--initrand`. `--initrand` seeds the random
+voxel selection that eddy uses to estimate its hyperparameters; without it, two
+runs on the same data and machine give slightly different corrected images. Set
+`dwi_preprocessing.eddy_initrand: false` to run eddy unseeded. See
+[Configuration](configuration.md) and
+[Reproducibility](reproducibility.md).
+
 For `hcp_preprocessed` input, the stage imports the staged DWI,
 gradients, brain mask, T1, and source manifest instead of rerunning raw
 correction. The output identity records which route produced it.
