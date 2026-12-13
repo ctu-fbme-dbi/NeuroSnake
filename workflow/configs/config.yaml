@@ -38,6 +38,7 @@ dwi_preprocessing:
   hcp_pipeline: ""
   total_readout_time: null
   eddy_gpu_slots: 0
+  eddy_initrand: true
 
 output_layout:
   mode: custom

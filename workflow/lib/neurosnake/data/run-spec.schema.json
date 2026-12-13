@@ -545,6 +545,11 @@
           "title": "Eddy Gpu Slots",
           "type": "integer"
         },
+        "eddy_initrand": {
+          "default": true,
+          "title": "Eddy Initrand",
+          "type": "boolean"
+        },
         "eddy_mem_mb": {
           "anyOf": [
             {

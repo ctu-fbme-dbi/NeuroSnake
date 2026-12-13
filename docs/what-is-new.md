@@ -33,6 +33,9 @@ what the release contains and its known limitations.
 
 ### Provenance, QC and robustness
 
+- eddy runs with `--initrand` by default, so repeated runs on the same input and
+  machine give identical corrected images. `dwi_preprocessing.eddy_initrand: false`
+  turns the seeding off. See [Configuration](configuration.md).
 - `neurosnake {validate,plan,run,report}` with attempt records: run identity (SHA-256
   of configuration layers, images, inputs and masks), run contract, failure classes
   with stable codes, and the study-file digest.

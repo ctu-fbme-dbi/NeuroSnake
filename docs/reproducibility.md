@@ -90,6 +90,12 @@ parallel worker execution. Three settings control the seeds:
   `workflow/lib/neurosnake/p3_maps.py`) and from the subject, hemisphere and
   registration backend. Only the repeatability harness passes other seeds to it.
 
+eddy (topup and eddy correction) runs with `--initrand` by default
+(`dwi_preprocessing.eddy_initrand`), which seeds its random voxel selection. On a
+synthetic test input, three eddy runs with `--initrand` on one machine were
+bit-identical, while two unseeded runs differed in most voxels. Different CPU models
+can still give small floating-point differences.
+
 Thread count then decides how repeatable a run is:
 
 - **Single-thread replay (`threads=1`, fixed seed):** eliminates worker-thread

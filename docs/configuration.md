@@ -109,6 +109,7 @@ dwi_preprocessing:
   rpe_mode: all
   total_readout_time: null
   hcp_pipeline: ""
+  eddy_initrand: true
 ```
 
 The valid phase pairs are AP/PA, PA/AP, LR/RL, and RL/LR.
@@ -116,6 +117,12 @@ Use `rpe_mode: all` when both acquisitions contain matching diffusion
 directions; use `split` when the directions are divided between the
 pair. Readout time normally comes from image metadata. An explicit positive
 `total_readout_time` is available when metadata are absent.
+
+`eddy_initrand` (default `true`) adds `--initrand` to the eddy options. eddy then
+seeds the random selection of the voxels it uses to estimate its hyperparameters, and
+two runs on the same input and machine give identical corrected images. Without it
+(`eddy_initrand: false`) the selection is unseeded, repeated runs differ slightly, and
+the eddy options are `--slm=linear` (plus `--data_is_shelled` for multi-shell data).
 
 `multishell` may be `true`, `false`, or omitted for
 cohort inference. Automatic inference requires a homogeneous selected cohort.

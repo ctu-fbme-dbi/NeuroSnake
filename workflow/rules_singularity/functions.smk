@@ -16,6 +16,7 @@ if _WORKFLOW_SCRIPTS_DIR not in sys.path:
 
 from compartment_quant_config import validate_and_resolve_compartment_quant
 from neurosnake.compartment_manifest import verify_mrtrix_ct_compartment_manifest
+from neurosnake.eddy_options import eddy_options_argument
 from neurosnake.config import MrtrixTraversal
 from neurosnake.traversal_route import (
     CELL_SCRIPT,
@@ -188,6 +189,15 @@ def get_eddy_mem_mb(rule_name, profile='gpu', default_value=24000, attempt=1):
     return int(config.get('dwi_preprocessing', {}).get(
         'eddy_mem_mb', get_resource(rule_name, 'mem_mb', profile, default_value)
     ))
+
+
+def get_eddy_options(base_options):
+    """Return the dwifslpreproc -eddy_options value: base options plus --initrand.
+
+    --initrand seeds eddy's random voxel selection so repeated runs give identical
+    output; dwi_preprocessing.eddy_initrand: false keeps the base options unchanged.
+    """
+    return eddy_options_argument(base_options, config.get('dwi_preprocessing'))
 
 
 def get_eddy_gpu_slots():

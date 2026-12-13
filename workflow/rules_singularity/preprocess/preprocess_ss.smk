@@ -8,7 +8,8 @@ rule eddy_and_topup_singleshell:
         pe_dir=lambda wildcards: get_dwi_pe_dir(),
         random_seed=config['random_seed'],
         env_file_setter=lambda w: config['singularity'].get('env_file_setter',''),
-        eddy_script=str(PROJECT_ROOT / "workflow/scripts/eddy_preproc.sh")
+        eddy_script=str(PROJECT_ROOT / "workflow/scripts/eddy_preproc.sh"),
+        eddy_options=lambda w: get_eddy_options(" --slm=linear "),
     output:
         eddy_corrected="{output_path}/{subject}/eddy/dwi_corrected.mif",
         eddy_qc=directory("{output_path}/{subject}/qc/eddy"),
@@ -31,5 +32,5 @@ rule eddy_and_topup_singleshell:
             {params.rpe_option} -pe_dir {params.pe_dir} \
             -readout_time {params.readout_time} \
             -topup_options " --nthr={threads}" \
-            -eddy_options " --slm=linear "
+            -eddy_options "{params.eddy_options}"
         """

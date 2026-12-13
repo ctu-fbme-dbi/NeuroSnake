@@ -118,6 +118,7 @@ class DwiPreprocessing(StrictModel):
     eddy_mem_mb: int | None = Field(default=None, gt=0)
     eddy_runtime_min: int | None = Field(default=None, gt=0)
     eddy_gpu_slots: int = Field(default=0, ge=0, le=1)
+    eddy_initrand: bool = True
 
     @model_validator(mode="after")
     def validate_phase_pair(self) -> "DwiPreprocessing":

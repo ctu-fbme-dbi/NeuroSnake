@@ -164,6 +164,20 @@ def test_eddy_gpu_scheduling_is_opt_in():
     assert resolved.config.dwi_preprocessing.eddy_gpu_slots == 0
 
 
+def test_eddy_initrand_is_on_by_default():
+    resolved = resolve_run_spec([ROOT / "workflow/configs/config.yaml"])
+    assert resolved.config.dwi_preprocessing.eddy_initrand is True
+
+
+def test_eddy_initrand_can_be_disabled(tmp_path: Path):
+    raw = yaml.safe_load((ROOT / "workflow/configs/config.yaml").read_text())
+    raw["dwi_preprocessing"]["eddy_initrand"] = False
+    path = tmp_path / "eddy-unseeded.yaml"
+    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    resolved = resolve_run_spec([path])
+    assert resolved.config.dwi_preprocessing.eddy_initrand is False
+
+
 def test_cli_uses_cpu_profile_and_zero_gpus_by_default(monkeypatch):
     monkeypatch.delenv("GPU_COUNT", raising=False)
     args = neurosnake_cli.build_parser().parse_args(["plan"])
