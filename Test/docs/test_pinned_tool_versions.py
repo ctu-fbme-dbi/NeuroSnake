@@ -81,3 +81,16 @@ def test_package_metadata_pins_the_snakemake_of_the_environment():
     declared = [spec for spec in project["dependencies"] if spec.startswith("snakemake")]
     assert len(pinned) == 1
     assert declared == [f"snakemake=={pinned[0]}"]
+
+
+def test_documentation_extra_pins_pymdown_extensions():
+    """mkdocs-material accepts any pymdown-extensions from 10.2 on.
+
+    pymdown-extensions 14.0 needs Pygments 2.20 or later at build time, while the
+    environment pins Pygments 2.19.2, so an unpinned install breaks the strict
+    documentation build. The extra pins the last release that builds with it.
+    """
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+    docs = project["optional-dependencies"]["docs"]
+    assert "pymdown-extensions==13.1.2" in docs
+    assert all("==" in spec for spec in docs), docs
