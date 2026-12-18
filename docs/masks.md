@@ -189,8 +189,8 @@ An output tree made before 1.0.0 keeps its old ventricle mask when you resume it
 because the profiles rerun a finished step only when its inputs are newer
 (`rerun-triggers: mtime`). Its `Atropos_CSF_selection.json` has no `ventricle_mask`
 key. To give such a tree the new default, rerun `remove_ventricular_atrophy_ants`
-and the steps after it (`--forcerun remove_ventricular_atrophy_ants`); this changes
-the corrected seeds and therefore the tractography. To keep its results, set
+and the steps after it (`--forcerun remove_ventricular_atrophy_ants`); this can
+change the corrected seeds and therefore the tractography. To keep its results, set
 `ventricle_mask: largest_component`.
 
 ## Mask provenance
