@@ -12,6 +12,16 @@ def _atropos_csf_selection_value(name, default):
         )
     return settings.get(name, default)
 
+
+def _atropos_ventricle_mask():
+    value = _atropos_csf_selection_value("ventricle_mask", "interior_csf")
+    if value not in ("interior_csf", "largest_component"):
+        raise ValueError(
+            "pipeline_settings.atropos_csf_selection.ventricle_mask must be "
+            f"interior_csf or largest_component, not {value!r}"
+        )
+    return value
+
 rule mni_to_t1_ants:
     input:
         t1="{output_path}/{subject}/masks/T1_debiased.nii.gz",
@@ -97,6 +107,7 @@ rule remove_ventricular_atrophy_ants:
     params:
         python=sys.executable,
         selector=str(PROJECT_ROOT / "workflow/scripts/select_atropos_csf.py"),
+        ventricle_mask=lambda w: _atropos_ventricle_mask(),
         posterior_threshold=lambda w: _atropos_csf_selection_value("posterior_threshold", 0.55),
         intensity_tie_fraction=lambda w: _atropos_csf_selection_value("intensity_tie_fraction", 0.03),
         warn_min_intensity_separation_fraction=lambda w: _atropos_csf_selection_value("warn_min_intensity_separation_fraction", 0.05),
@@ -131,6 +142,7 @@ rule remove_ventricular_atrophy_ants:
                 --csf-interior-output {output.csf_interior:q} \
                 --ventricle-output {output.vent_T1:q} \
                 --qc-output {output.qc:q} \
+                --ventricle-mask {params.ventricle_mask:q} \
                 --posterior-threshold {params.posterior_threshold} \
                 --intensity-tie-fraction {params.intensity_tie_fraction} \
                 --warn-min-intensity-separation-fraction {params.warn_min_intensity_separation_fraction} \

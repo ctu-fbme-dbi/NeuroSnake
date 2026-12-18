@@ -62,6 +62,26 @@ def test_supported_overlay_composition_is_typed_and_source_tracked():
     assert resolved.sources["/schema_version"].kind == "neurosnake_default"
 
 
+def test_atropos_ventricle_mask_defaults_to_all_interior_csf(tmp_path: Path):
+    resolved = resolve_run_spec([ROOT / "workflow/configs/config.yaml"])
+    selection = resolved.config.pipeline_settings.atropos_csf_selection
+    assert selection.ventricle_mask == "interior_csf"
+
+    raw = yaml.safe_load((ROOT / "workflow/configs/config.yaml").read_text())
+    raw["pipeline_settings"]["atropos_csf_selection"] = {
+        "ventricle_mask": "largest_component"
+    }
+    path = tmp_path / "largest.yaml"
+    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    selection = resolve_run_spec([path]).config.pipeline_settings.atropos_csf_selection
+    assert selection.ventricle_mask == "largest_component"
+
+    raw["pipeline_settings"]["atropos_csf_selection"] = {"ventricle_mask": "largest"}
+    path.write_text(yaml.safe_dump(raw), encoding="utf-8")
+    with pytest.raises(ConfigError, match="CONFIG_SCHEMA_INVALID"):
+        resolve_run_spec([path])
+
+
 def test_unknown_whole_config_key_fails_closed(tmp_path: Path):
     raw = yaml.safe_load((ROOT / "workflow/configs/config.yaml").read_text())
     raw["typo_threads"] = 12

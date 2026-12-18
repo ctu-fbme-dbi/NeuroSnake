@@ -147,6 +147,9 @@ class OutputLayout(StrictModel):
 
 
 class AtroposCsfSelection(StrictModel):
+    # interior_csf: all selected CSF inside the one-voxel-eroded brain mask.
+    # largest_component: only its largest connected piece (the rule before 1.0.0).
+    ventricle_mask: Literal["interior_csf", "largest_component"] = "interior_csf"
     posterior_threshold: float = Field(default=0.55, gt=0, lt=1)
     intensity_tie_fraction: float = Field(default=0.03, ge=0)
     warn_min_intensity_separation_fraction: float = Field(default=0.05, ge=0)

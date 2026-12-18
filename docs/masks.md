@@ -162,9 +162,28 @@ policy with posterior, intensity, spatial, component, and voxel-count checks.
 Parameters live under
 `pipeline_settings.atropos_csf_selection`. Keep defaults unless a
 study-specific validation justifies a change, and retain the resulting warnings
-and selected-class evidence. The policy keeps only the largest connected component of
-the selected class, so ventricles that are separate in the segmentation can be
-represented on one side only.
+and selected-class evidence.
+
+The selected CSF class is thresholded at `posterior_threshold` and limited to the
+brain mask eroded by one voxel. The erosion removes only the outer rim of the brain
+mask, where scalp or other extracerebral signal can be classified as CSF.
+`ventricle_mask` then sets which of this CSF trims the seeds:
+
+| `ventricle_mask` | Ventricle mask (`masks/vent_T1.nii.gz`) |
+|---|---|
+| `interior_csf` (default) | all of it, as the FSL and FreeSurfer routes subtract all CSF of their tissue segmentation |
+| `largest_component` | only its largest connected piece, the rule before 1.0.0 |
+
+```yaml
+pipeline_settings:
+  atropos_csf_selection:
+    ventricle_mask: interior_csf
+```
+
+With `largest_component`, ventricles that are not connected in the segmentation
+can be trimmed on one side only, without a warning. Use it only to reproduce
+results made before 1.0.0. `Atropos_CSF_selection.json` records the choice
+(`ventricle_mask`) and the size of the mask (`ventricle_voxels`).
 
 ## Mask provenance
 

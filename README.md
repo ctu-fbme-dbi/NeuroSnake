@@ -133,9 +133,10 @@ branch checkout (`pip install -e ".[docs]"` gives `mkdocs`).
   must be built from your own FSL installation.
 - The subject QC report has no stage for the MRtrix traversal route; its records are in
   the route's own output folder (see [Outputs, provenance, and QC](docs/provenance-qc.md)).
-- With ANTs, ventricle trimming uses only the largest connected CSF component. When the
-  ventricles are not connected in the segmentation, it can trim the seed of one
-  hemisphere only, without a warning. Inspect the ventricle page of the QC report.
+- With ANTs, the optional `largest_component` ventricle mask (kept only to reproduce
+  results made before 1.0.0) can trim the seed of one hemisphere only, without a
+  warning. The default, `interior_csf`, uses all CSF inside the brain mask; see
+  [Masks](docs/masks.md#ants-csf-selection).
 - The synthetic demo checks software behaviour, not anatomy.
 
 ## Third-party terms

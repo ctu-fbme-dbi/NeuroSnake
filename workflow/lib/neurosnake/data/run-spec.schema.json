@@ -93,6 +93,15 @@
           "title": "Posterior Threshold",
           "type": "number"
         },
+        "ventricle_mask": {
+          "default": "interior_csf",
+          "enum": [
+            "interior_csf",
+            "largest_component"
+          ],
+          "title": "Ventricle Mask",
+          "type": "string"
+        },
         "warn_max_component_fraction": {
           "default": 0.2,
           "exclusiveMinimum": 0,

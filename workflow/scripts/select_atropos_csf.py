@@ -5,6 +5,13 @@ Atropos class numbers are implementation details, not tissue labels.  This
 module identifies CSF primarily from its low T1 intensity.  When two classes
 have nearly indistinguishable intensities, a centrally located, plausibly
 sized connected component inside the eroded brain mask breaks the tie.
+
+The ventricle mask that later trims the seeds is, by default, all selected CSF
+inside the brain mask eroded by one voxel (``interior_csf``).  The erosion only
+removes the outer rim of the brain mask, where scalp or extracerebral signal can
+be classified as CSF.  ``largest_component`` keeps only the largest connected
+piece of that CSF, the rule before 1.0.0: when the two lateral
+ventricles are not connected in the segmentation, it can drop one of them.
 """
 
 from __future__ import annotations
@@ -21,6 +28,9 @@ from typing import Any, Sequence
 import nibabel as nib
 import numpy as np
 from scipy import ndimage
+
+
+VENTRICLE_MASKS = ("interior_csf", "largest_component")
 
 
 class CsfSelectionError(RuntimeError):
@@ -179,9 +189,15 @@ def select_atropos_csf(
     ventricle_output: str | Path,
     qc_output: str | Path,
     thresholds: SelectionThresholds = SelectionThresholds(),
+    ventricle_mask: str = "interior_csf",
 ) -> dict[str, Any]:
     """Select CSF, create ventricular products, and return the QC report."""
     thresholds.validate()
+    if ventricle_mask not in VENTRICLE_MASKS:
+        raise ValueError(
+            f"ventricle_mask must be one of {', '.join(VENTRICLE_MASKS)}; "
+            f"got {ventricle_mask!r}"
+        )
     if len(posterior_paths) != 3:
         raise ValueError("Exactly three Atropos posterior images are required")
 
@@ -326,14 +342,15 @@ def select_atropos_csf(
 
     selected_metrics = class_metrics[selected_index]
     selected_arrays = class_arrays[selected_index]
-    if (
-        selected_metrics["largest_component_voxels"]
-        < thresholds.fail_min_ventricle_voxels
-    ):
+    ventricle = selected_arrays[
+        "interior" if ventricle_mask == "interior_csf" else "largest"
+    ]
+    ventricle_voxels = int(np.count_nonzero(ventricle))
+    if ventricle_voxels < thresholds.fail_min_ventricle_voxels:
         raise CsfSelectionError(
             f"Selected class {selected_index + 1:02d} has only "
-            f"{selected_metrics['largest_component_voxels']} voxels in its largest "
-            "interior component; fail_min_ventricle_voxels="
+            f"{ventricle_voxels} voxels in its ventricle mask "
+            f"(ventricle_mask={ventricle_mask}); fail_min_ventricle_voxels="
             f"{thresholds.fail_min_ventricle_voxels}"
         )
 
@@ -403,6 +420,8 @@ def select_atropos_csf(
         "brain_voxels": brain_voxels,
         "median_posterior_sum": median_posterior_sum,
         "thresholds": asdict(thresholds),
+        "ventricle_mask": ventricle_mask,
+        "ventricle_voxels": ventricle_voxels,
         "classes": class_metrics,
         "warnings": warnings,
     }
@@ -420,14 +439,13 @@ def select_atropos_csf(
     _atomic_save_nifti(
         selected_arrays["interior"], t1_image, csf_interior_output, np.uint8
     )
-    _atomic_save_nifti(
-        selected_arrays["largest"], t1_image, ventricle_output, np.uint8
-    )
+    _atomic_save_nifti(ventricle, t1_image, ventricle_output, np.uint8)
     _atomic_write_json(report, qc_output)
 
     print(
         "Selected Atropos class "
         f"{selected_index + 1:02d} as CSF using {selection_method}; "
+        f"ventricle mask {ventricle_mask} has {ventricle_voxels} voxels; "
         f"QC status={report['status']}."
     )
     for warning in warnings:
@@ -446,6 +464,9 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--csf-interior-output", required=True)
     parser.add_argument("--ventricle-output", required=True)
     parser.add_argument("--qc-output", required=True)
+    parser.add_argument(
+        "--ventricle-mask", choices=VENTRICLE_MASKS, default="interior_csf"
+    )
     parser.add_argument("--posterior-threshold", type=float, default=0.55)
     parser.add_argument("--intensity-tie-fraction", type=float, default=0.03)
     parser.add_argument(
@@ -487,6 +508,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             ventricle_output=args.ventricle_output,
             qc_output=args.qc_output,
             thresholds=thresholds,
+            ventricle_mask=args.ventricle_mask,
         )
     except (CsfSelectionError, ValueError) as error:
         print(f"ERROR: automatic Atropos CSF selection failed: {error}", file=sys.stderr)

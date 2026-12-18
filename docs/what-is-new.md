@@ -51,6 +51,11 @@ what the release contains and its known limitations.
   faults exit with status 75.
 - Snakemake resource-limit repair and a limits canary before computing runs, so the
   declared `threads`, `mem_mb` and `gpu` values limit concurrency.
+- ANTs ventricle mask (`pipeline_settings.atropos_csf_selection.ventricle_mask`):
+  by default all selected CSF inside the brain mask trims the seeds
+  (`interior_csf`), as in the FSL and FreeSurfer routes. Development versions before
+  1.0.0 kept only the largest connected CSF piece, which can miss one lateral
+  ventricle; `largest_component` reproduces that rule. See [Masks](masks.md#ants-csf-selection).
 - Seed geometry check of recorded MRtrix seeds against the seed mask right after
   `tckgen`, with a tolerance of `1e-4` mm.
 - `quality_control.qform_quaternion_precision` (default `error`; the raw-HCP overlay
