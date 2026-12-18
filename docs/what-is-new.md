@@ -55,7 +55,9 @@ what the release contains and its known limitations.
   by default all selected CSF inside the brain mask trims the seeds
   (`interior_csf`), as in the FSL and FreeSurfer routes. Development versions before
   1.0.0 kept only the largest connected CSF piece, which can miss one lateral
-  ventricle; `largest_component` reproduces that rule. See [Masks](masks.md#ants-csf-selection).
+  ventricle; `largest_component` reproduces that rule. Output trees made before
+  1.0.0 keep their old mask until that step is rerun. See
+  [Masks](masks.md#ants-csf-selection).
 - Seed geometry check of recorded MRtrix seeds against the seed mask right after
   `tckgen`, with a tolerance of `1e-4` mm.
 - `quality_control.qform_quaternion_precision` (default `error`; the raw-HCP overlay
