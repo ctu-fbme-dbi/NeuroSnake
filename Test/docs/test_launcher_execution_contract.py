@@ -140,7 +140,8 @@ def test_active_fsl_definitions_default_pinned_and_accept_build_overrides():
         assert "%arguments" in source
         assert "FSL_VERSION=6.0.7.22" in source
         assert "{{ FSL_VERSION }}" in source
-        assert 'requested_fsl" = "latest"' in source
+        assert 'requested_fsl" = "latest"' not in source
+        assert "FSL_VERSION must be a numeric release" in source
         assert "org.neurosnake.fsl.requested-version {{ FSL_VERSION }}" in source
         assert "test -x /opt/fsl/bin/probtrackx2_gpu" in source
     assert "MRTRIX_VERSION=3.0.8" in mrtrix
