@@ -131,6 +131,18 @@ FSL_VERSION=6.0.7.24 FSL_IMAGE=docker.io/vnmd/fsl_6.0.7.24@sha256:<digest> \
     bash workflow/scripts/build_containers.sh --profile demo
 ```
 
+The FSL-bearing builds need a lot of disk space. The FSL image is an 8.3 GB
+download that stays in the Apptainer cache, the build unpacks it and assembles
+the new image in `APPTAINER_TMPDIR`, and `neurosnake-core.sif` is about 6.3 GB.
+Plan for about 40 GB free where `APPTAINER_CACHEDIR` and `APPTAINER_TMPDIR`
+point, for example:
+
+```bash
+export APPTAINER_CACHEDIR=/path/with/space/apptainer-cache
+export APPTAINER_TMPDIR=/path/with/space/apptainer-tmp
+bash workflow/scripts/build_containers.sh --profile demo
+```
+
 Definitions accept version build arguments. Resolve and validate candidate
 images before a cohort starts, then keep their bytes unchanged and record their
 SHA-256 digests. Do not use a moving image tag midway through a study.
