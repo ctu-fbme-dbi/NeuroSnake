@@ -21,9 +21,10 @@ executable code run with your privileges. Run only files you wrote or reviewed.
 ## Downloads during container builds
 
 The container recipes in `profiles/definitions/` download upstream software while an
-image is built: the FSL installer, ANTs, FreeSurfer and MATLAB Runtime archives,
-MRtrix3 sources and base images selected by tag. These downloads are not pinned to
-checksums, and the FSL installer is executed after download. Build images on a
+image is built: ANTs, FreeSurfer and MATLAB Runtime archives, MRtrix3 sources and
+base images selected by tag. These downloads are not pinned to checksums. FSL is
+copied from a NeuroDesk image that is pinned by its SHA-256 digest, so its content
+cannot change without the build failing or the digest changing. Build images on a
 machine and network you trust, record the SHA-256 digest of every built image (the
 run identity does so), and do not use an image of unknown origin. The brain-extraction
 stage pulls `freesurfer/synthstrip:latest` at run time unless `singularity.synthstrip`

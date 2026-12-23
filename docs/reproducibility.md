@@ -35,7 +35,10 @@ default. No definition defaults to `latest`.
 `neurosnake-core.def` installs FSL, MRtrix3 and ANTs with the same commands as
 `fsl.def`, `mrtrix_with_fsl.def` and `ants.def`, so the core image and the per-tool
 images hold the same tool versions. The default configuration uses the core image;
-the per-tool images remain an alternative for each configuration key.
+the per-tool images remain an alternative for each configuration key. The FSL-bearing
+definitions copy FSL from the NeuroDesk image `vnmd/fsl_6.0.7.22`, pinned by digest,
+instead of running the FSL installer; see
+[Container images](installation.md#container-images).
 
 The tested runs used `mri_synthstrip` of FreeSurfer 8.1.0 from `freesurfer.sif`,
 not the SynthStrip image; the default configuration now takes it from

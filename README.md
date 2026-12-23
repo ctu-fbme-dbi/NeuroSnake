@@ -30,8 +30,10 @@ maintained examples of the same workflow; custom mask sets use the same route.
 - Storage for the container images and study outputs. A GPU is optional; CPU
   BedpostX and ProbtrackX are supported. The synthetic demo needs 4 cores.
 
-The shipped definitions download FSL, MRtrix3, ANTs, FreeSurfer, and (for FreeSurfer
-images) the MATLAB Runtime. Their terms are listed under [Third-party terms](#third-party-terms).
+The shipped definitions download MRtrix3, ANTs, FreeSurfer, and (for FreeSurfer
+images) the MATLAB Runtime. They copy FSL from a NeuroDesk image on Docker Hub that is
+pinned by digest, so a build never contacts the FSL download server. Their terms are
+listed under [Third-party terms](#third-party-terms).
 
 ## Installation
 

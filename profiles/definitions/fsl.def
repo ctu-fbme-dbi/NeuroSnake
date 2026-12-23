@@ -1,11 +1,29 @@
 # FSL on Debian Bookworm. Defaults to 6.0.7.22, the version of the evidence
-# runs; another release: --build-arg FSL_VERSION=<version>.
+# runs; another release: --build-arg FSL_VERSION=<version> together with
+# --build-arg FSL_IMAGE=<image>.
+#
+# FSL is copied from FSL_IMAGE, a NeuroDesk image pinned by digest, which holds
+# the output of FSL's installer in /opt/fsl-<version>. The build never contacts
+# the FSL download server. Another FSL release needs both FSL_VERSION and an
+# FSL_IMAGE that holds /opt/fsl-<that version>.
+
+Bootstrap: docker
+From: {{ FSL_IMAGE }}
+Stage: fsl
+
+%arguments
+FSL_IMAGE=docker.io/vnmd/fsl_6.0.7.22@sha256:7532b5a88e8fd830b1d60b89532bfeb6158e9b1035d79182d944e7966f4abfb5
 
 Bootstrap: docker
 From: debian:bookworm
+Stage: final
 
 %arguments
 FSL_VERSION=6.0.7.22
+FSL_IMAGE=docker.io/vnmd/fsl_6.0.7.22@sha256:7532b5a88e8fd830b1d60b89532bfeb6158e9b1035d79182d944e7966f4abfb5
+
+%files from fsl
+/opt/fsl-{{ FSL_VERSION }} /opt/fsl-{{ FSL_VERSION }}
 
 %environment
 export LANG="en_US.UTF-8"
@@ -80,23 +98,30 @@ rm -rf /var/lib/apt/lists/*
 
 requested_fsl='{{ FSL_VERSION }}'
 case "$requested_fsl" in
-    latest) ;;
-    *[!0-9.]*)
-        echo "ERROR: FSL_VERSION must be latest or a numeric release" >&2
+    ""|*[!0-9.]*)
+        echo "ERROR: FSL_VERSION must be a numeric release" >&2
         exit 1
         ;;
 esac
-echo "Installing FSL request: $requested_fsl ..."
-if [ "$requested_fsl" = "latest" ]; then
-    curl -fsSL https://fsl.fmrib.ox.ac.uk/fsldownloads/fslconda/releases/fslinstaller.py \
-        | python3 - -d /opt/fsl --skip_registration
-else
-    curl -fsSL https://fsl.fmrib.ox.ac.uk/fsldownloads/fslconda/releases/fslinstaller.py \
-        | python3 - -d /opt/fsl -V "$requested_fsl" --skip_registration
+fsl_tree="/opt/fsl-$requested_fsl"
+test -s "$fsl_tree/etc/fslversion"
+# NeuroDesk replaces FSL's eddy launcher and adds Python packages to FSL's
+# Python. Undo both, so the tree is the FSL installer's output again.
+fsl_eddy="$(find "$fsl_tree/pkgs" -path '*/fsl-eddy-[0-9]*/bin/eddy' -type f)"
+if [ -z "$fsl_eddy" ] || [ "$(printf '%s\n' "$fsl_eddy" | wc -l)" -ne 1 ]; then
+    echo "ERROR: expected one FSL eddy launcher in $fsl_tree/pkgs" >&2
+    exit 1
 fi
+if ! cmp -s "$fsl_eddy" "$fsl_tree/bin/eddy"; then
+    rm -f "$fsl_tree/bin/eddy"
+    ln "$fsl_eddy" "$fsl_tree/bin/eddy"
+fi
+"$fsl_tree/bin/python" -m pip uninstall --yes --quiet \
+    cython maskslic oxasl oxasl_mp oxasl_ve pyaml pyfab regtricks
+ln -s "$fsl_tree" /opt/fsl
 resolved_fsl="$(tr -d '[:space:]' < /opt/fsl/etc/fslversion)"
-if [ "$requested_fsl" != "latest" ] && [ "$resolved_fsl" != "$requested_fsl" ]; then
-    echo "ERROR: requested FSL $requested_fsl but installed $resolved_fsl" >&2
+if [ "$resolved_fsl" != "$requested_fsl" ]; then
+    echo "ERROR: requested FSL $requested_fsl but the image holds $resolved_fsl" >&2
     exit 1
 fi
 mkdir -p /opt/neurosnake
@@ -111,8 +136,9 @@ printf '%s\n' \
     '  "base_image": "debian:bookworm",' \
     "  \"fsl_requested_version\": \"$requested_fsl\"," \
     "  \"fsl_resolved_version\": \"$resolved_fsl\"," \
-    '  "installer": "https://fsl.fmrib.ox.ac.uk/fsldownloads/fslconda/releases/fslinstaller.py",' \
-    '  "installer_destination": "/opt/fsl"' \
+    '  "fsl_source_image": "{{ FSL_IMAGE }}",' \
+    "  \"fsl_source_path\": \"$fsl_tree\"," \
+    '  "fsl_destination": "/opt/fsl"' \
     '}' \
     > /.reproenv.json
 
@@ -122,6 +148,7 @@ printf '%s\n' \
 %labels
 org.neurosnake.component fsl
 org.neurosnake.fsl.requested-version {{ FSL_VERSION }}
+org.neurosnake.fsl.source-image {{ FSL_IMAGE }}
 
 %test
 test -s /opt/fsl/etc/fslversion

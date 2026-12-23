@@ -1,11 +1,28 @@
+# FSL is copied from FSL_IMAGE, a NeuroDesk image pinned by digest, which holds
+# the output of FSL's installer in /opt/fsl-<version>. The build never contacts
+# the FSL download server. Another FSL release needs both FSL_VERSION and an
+# FSL_IMAGE that holds /opt/fsl-<that version>.
+
+Bootstrap: docker
+From: {{ FSL_IMAGE }}
+Stage: fsl
+
+%arguments
+    FSL_IMAGE=docker.io/vnmd/fsl_6.0.7.22@sha256:7532b5a88e8fd830b1d60b89532bfeb6158e9b1035d79182d944e7966f4abfb5
+
 Bootstrap: docker
 From: ubuntu:22.04
+Stage: final
 
 %arguments
     FREESURFER_VERSION=8.1.0
     FREESURFER_DEB=download
     FSL_VERSION=6.0.7.22
+    FSL_IMAGE=docker.io/vnmd/fsl_6.0.7.22@sha256:7532b5a88e8fd830b1d60b89532bfeb6158e9b1035d79182d944e7966f4abfb5
     ANTS_VERSION=2.6.5
+
+%files from fsl
+    /opt/fsl-{{ FSL_VERSION }} /opt/fsl-{{ FSL_VERSION }}
 
 %labels
     Author NeuroSnake
@@ -13,6 +30,7 @@ From: ubuntu:22.04
     org.neurosnake.component freesurfer-with-fsl-and-ants
     org.neurosnake.freesurfer.requested-version {{ FREESURFER_VERSION }}
     org.neurosnake.fsl.requested-version {{ FSL_VERSION }}
+    org.neurosnake.fsl.source-image {{ FSL_IMAGE }}
     org.neurosnake.ants.requested-version {{ ANTS_VERSION }}
 
 %post
@@ -172,29 +190,34 @@ From: ubuntu:22.04
     # -------------------------------------------
     # Install FSL
     # -------------------------------------------
+    export HOME=/root
+    # Copied from FSL_IMAGE by %files; /usr/local/fsl links to it.
     requested_fsl='{{ FSL_VERSION }}'
     case "$requested_fsl" in
-        latest) ;;
-        *[!0-9.]*)
-            echo "ERROR: FSL_VERSION must be latest or a numeric release" >&2
+        ""|*[!0-9.]*)
+            echo "ERROR: FSL_VERSION must be a numeric release" >&2
             exit 1
             ;;
     esac
-    echo "Installing FSL request: $requested_fsl ..."
-
-    # -d: install destination; -n: skip shell/MATLAB profile edits (not needed in container).
-    export HOME=/root
-    curl -fsSL -o /tmp/fslinstaller.py \
-        https://fsl.fmrib.ox.ac.uk/fsldownloads/fslconda/releases/fslinstaller.py
-    if [ "$requested_fsl" = "latest" ]; then
-        python3 /tmp/fslinstaller.py -d /usr/local/fsl -n
-    else
-        python3 /tmp/fslinstaller.py -d /usr/local/fsl -V "$requested_fsl" -n
+    fsl_tree="/opt/fsl-$requested_fsl"
+    test -s "$fsl_tree/etc/fslversion"
+    # NeuroDesk replaces FSL's eddy launcher and adds Python packages to FSL's
+    # Python. Undo both, so the tree is the FSL installer's output again.
+    fsl_eddy="$(find "$fsl_tree/pkgs" -path '*/fsl-eddy-[0-9]*/bin/eddy' -type f)"
+    if [ -z "$fsl_eddy" ] || [ "$(printf '%s\n' "$fsl_eddy" | wc -l)" -ne 1 ]; then
+        echo "ERROR: expected one FSL eddy launcher in $fsl_tree/pkgs" >&2
+        exit 1
     fi
-    rm /tmp/fslinstaller.py
+    if ! cmp -s "$fsl_eddy" "$fsl_tree/bin/eddy"; then
+        rm -f "$fsl_tree/bin/eddy"
+        ln "$fsl_eddy" "$fsl_tree/bin/eddy"
+    fi
+    "$fsl_tree/bin/python" -m pip uninstall --yes --quiet \
+        cython maskslic oxasl oxasl_mp oxasl_ve pyaml pyfab regtricks
+    ln -s "$fsl_tree" /usr/local/fsl
     resolved_fsl="$(tr -d '[:space:]' < /usr/local/fsl/etc/fslversion)"
-    if [ "$requested_fsl" != "latest" ] && [ "$resolved_fsl" != "$requested_fsl" ]; then
-        echo "ERROR: requested FSL $requested_fsl but installed $resolved_fsl" >&2
+    if [ "$resolved_fsl" != "$requested_fsl" ]; then
+        echo "ERROR: requested FSL $requested_fsl but the image holds $resolved_fsl" >&2
         exit 1
     fi
 
@@ -330,7 +353,7 @@ From: ubuntu:22.04
 %help
     This container includes:
     - FreeSurfer 8.1.0 (default)
-    - FSL 6.0.7.22 (default)
+    - FSL 6.0.7.22 (default), copied from the NeuroDesk image FSL_IMAGE
     - ANTs 2.6.5 (default)
     - MATLAB Runtime 2019b (v97)
 
@@ -339,7 +362,8 @@ From: ubuntu:22.04
        apptainer build --fakeroot freesurfer_fsl_ants.sif freesurfer_fsl_ants.def
 
        Another release: --build-arg FREESURFER_VERSION=...,
-       --build-arg FSL_VERSION=..., and --build-arg ANTS_VERSION=....
+       --build-arg FSL_VERSION=... with --build-arg FSL_IMAGE=..., and
+       --build-arg ANTS_VERSION=....
        Set FREESURFER_DEB=/mnt/freesurfer.deb and bind /mnt to reuse a cache.
 
     2. Run with license file:

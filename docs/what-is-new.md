@@ -95,6 +95,13 @@ available for each configuration key, and the demo runs with either set
 The host environment is pinned in `environment.yaml`. SynthStrip has no default tag
 and needs `SYNTHSTRIP_VERSION`. See [Reproducibility](reproducibility.md).
 
+Image builds no longer run the FSL installer, which failed often because the FSL
+download server is slow and drops connections. The FSL-bearing definitions copy FSL
+6.0.7.22 from the NeuroDesk image `vnmd/fsl_6.0.7.22`, pinned by digest, and undo
+NeuroDesk's two changes to it (its `eddy` launcher and eight added Python packages).
+A different `FSL_VERSION` needs its own `FSL_IMAGE`; `FSL_VERSION=latest` is no longer
+accepted. See [Container images](installation.md#container-images).
+
 ### Known limitations
 
 - Container images are not distributed; they are built locally and their contents

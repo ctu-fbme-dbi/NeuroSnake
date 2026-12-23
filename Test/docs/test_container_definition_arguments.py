@@ -11,33 +11,38 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFINITIONS = ROOT / "profiles" / "definitions"
+FSL_IMAGE = "docker.io/vnmd/fsl_6.0.7.22@sha256:7532b5a88e8fd830b1d60b89532bfeb6158e9b1035d79182d944e7966f4abfb5"
 
 EXPECTED_ARGUMENTS = {
     "ants.def": {"ANTS_VERSION": "2.6.5"},
-    "fsl.def": {"FSL_VERSION": "6.0.7.22"},
+    "fsl.def": {"FSL_IMAGE": FSL_IMAGE, "FSL_VERSION": "6.0.7.22"},
     "synthstrip.def": {"SYNTHSTRIP_VERSION": ""},
     "mrtrix_with_ants.def": {
         "ANTS_VERSION": "2.6.5",
         "MRTRIX_VERSION": "3.0.8",
     },
     "mrtrix_with_fsl.def": {
+        "FSL_IMAGE": FSL_IMAGE,
         "FSL_VERSION": "6.0.7.22",
         "MRTRIX_VERSION": "3.0.8",
     },
     "neurosnake-core.def": {
         "ANTS_VERSION": "2.6.5",
+        "FSL_IMAGE": FSL_IMAGE,
         "FSL_VERSION": "6.0.7.22",
         "MRTRIX_VERSION": "3.0.8",
     },
     "freesurfer.def": {
         "FREESURFER_VERSION": "8.1.0",
         "FREESURFER_DEB": "download",
+        "FSL_IMAGE": FSL_IMAGE,
         "FSL_VERSION": "6.0.7.22",
     },
     "freesurfer_fsl_ants.def": {
         "ANTS_VERSION": "2.6.5",
         "FREESURFER_VERSION": "8.1.0",
         "FREESURFER_DEB": "download",
+        "FSL_IMAGE": FSL_IMAGE,
         "FSL_VERSION": "6.0.7.22",
     },
 }
@@ -56,23 +61,26 @@ BUILD_SCRIPT_DEFAULTS = {
 BUILD_SCRIPT_ARGUMENTS = {
     "ants": ["ANTS_VERSION"],
     "mrtrix_with_ants": ["ANTS_VERSION", "MRTRIX_VERSION"],
-    "freesurfer": ["FREESURFER_VERSION", "FSL_VERSION"],
-    "freesurfer_fsl_ants": ["ANTS_VERSION", "FREESURFER_VERSION", "FSL_VERSION"],
+    "freesurfer": ["FREESURFER_VERSION", "FSL_IMAGE", "FSL_VERSION"],
+    "freesurfer_fsl_ants": ["ANTS_VERSION", "FREESURFER_VERSION", "FSL_IMAGE", "FSL_VERSION"],
     "synthstrip": ["SYNTHSTRIP_VERSION"],
 }
 
 
 def _argument_defaults(source: str) -> dict[str, str]:
-    match = re.search(r"^%arguments\s*$\n(?P<body>.*?)(?=^%|\Z)", source, re.M | re.S)
-    assert match is not None, "definition lacks %arguments"
+    """The %arguments defaults of every build stage; a stage may not contradict another."""
+    matches = list(re.finditer(r"^%arguments\s*$\n(?P<body>.*?)(?=^%|^Bootstrap:|\Z)", source, re.M | re.S))
+    assert matches, "definition lacks %arguments"
     defaults: dict[str, str] = {}
-    for raw_line in match.group("body").splitlines():
-        line = raw_line.strip()
-        if not line or line.startswith("#"):
-            continue
-        name, separator, value = line.partition("=")
-        assert separator, f"invalid %arguments line: {raw_line!r}"
-        defaults[name.strip()] = value.strip().strip('"')
+    for match in matches:
+        for raw_line in match.group("body").splitlines():
+            line = raw_line.strip()
+            if not line or line.startswith("#"):
+                continue
+            name, separator, value = line.partition("=")
+            assert separator, f"invalid %arguments line: {raw_line!r}"
+            value = value.strip().strip('"')
+            assert defaults.setdefault(name.strip(), value) == value, f"stages disagree on {name}"
     return defaults
 
 
@@ -166,7 +174,7 @@ def test_core_definition_uses_the_split_base_image_and_component_label():
 @pytest.mark.parametrize(
     ("split_definition", "command"),
     [
-        ("mrtrix_with_fsl.def", 'python3 - -d /opt/fsl -V "$requested_fsl" --skip_registration'),
+        ("mrtrix_with_fsl.def", 'ln -s "$fsl_tree" /opt/fsl'),
         ("mrtrix_with_fsl.def", 'git -C /opt/mrtrix3 fetch --depth 1 origin "$resolved_mrtrix_ref"'),
         ("mrtrix_with_fsl.def", "./configure -nogui"),
         ("mrtrix_with_fsl.def", "./build"),
@@ -231,7 +239,11 @@ def test_build_script_forwards_versions_to_the_fsl_builder():
     source = BUILD_SCRIPT.read_text(encoding="utf-8")
     delegation = source.split('bash "$script_dir/build_fsl_containers.sh"', 1)[0].rsplit("\n\n", 1)[-1]
 
-    for assignment in ('FSL_VERSION="$fsl_version"', 'ANTS_VERSION="$ants_version"'):
+    for assignment in (
+        'FSL_VERSION="$fsl_version"',
+        'FSL_IMAGE="$fsl_image"',
+        'ANTS_VERSION="$ants_version"',
+    ):
         assert assignment in delegation
 
 

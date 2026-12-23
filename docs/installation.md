@@ -68,8 +68,8 @@ Images are generated locally and are not committed to Git. Definitions live unde
     licence of the MATLAB Runtime on your behalf (the recipes run its installer with
     `-agreeToLicense yes`). Do not redistribute built images. Read
     [`THIRD_PARTY_NOTICES.md`](https://github.com/ctu-fbme-dbi/NeuroSnake/blob/main/THIRD_PARTY_NOTICES.md)
-    in the repository before you build. The recipes download upstream software
-    without pinned checksums.
+    in the repository before you build. Apart from the FSL image, which is pinned
+    by digest, the recipes download upstream software without pinned checksums.
 
 The default configuration uses two images: `neurosnake-core.sif` (FSL, MRtrix3
 and ANTs) for the FSL, MRtrix, ANTs and shell rules, and `freesurfer_fsl_ants.sif`
@@ -112,9 +112,24 @@ fakeroot support on the host (unprivileged user namespaces or a `subuid` mapping
 depending on the installation). Set
 `CONTAINER_FAKEROOT=0` to let SingularityCE select its proot path instead, and
 `APPTAINER_TMPDIR` to a directory with enough space for the build. The recipes
-download FSL, MRtrix3, ANTs and FreeSurfer from their upstream sites, so a build needs
-network access; a failed build leaves no usable `.sif`. Set `REPLACE=1` to rebuild an
-existing image.
+download MRtrix3, ANTs and FreeSurfer from their upstream sites and pull the FSL image
+from Docker Hub, so a build needs network access; a failed build leaves no usable
+`.sif`. Set `REPLACE=1` to rebuild an existing image.
+
+FSL is not installed during the build. The FSL-bearing definitions (`neurosnake-core`,
+`fsl`, `mrtrix_with_fsl`, `freesurfer`, `freesurfer_fsl_ants`) copy `/opt/fsl-6.0.7.22`
+from the NeuroDesk image `vnmd/fsl_6.0.7.22`, pinned by digest (build argument and
+environment variable `FSL_IMAGE`). NeuroDesk made that folder with FSL's own installer.
+The definitions undo NeuroDesk's two changes to it: they restore FSL's `eddy` launcher
+and remove the eight Python packages that NeuroDesk adds to FSL's Python. The FSL
+download server is often slow, and its installer does not retry, so builds that ran
+the installer often failed. Another FSL release needs `FSL_VERSION` together with an
+`FSL_IMAGE` that holds `/opt/fsl-<version>`:
+
+```bash
+FSL_VERSION=6.0.7.24 FSL_IMAGE=docker.io/vnmd/fsl_6.0.7.24@sha256:<digest> \
+    bash workflow/scripts/build_containers.sh --profile demo
+```
 
 Definitions accept version build arguments. Resolve and validate candidate
 images before a cohort starts, then keep their bytes unchanged and record their

@@ -32,6 +32,9 @@ set -euo pipefail
 #                         select its unprivileged proot build path
 #   REPLACE=1             rebuild over an existing image
 #   FSL_VERSION           forwarded to the FSL builder (default 6.0.7.22)
+#   FSL_IMAGE             image that holds /opt/fsl-<FSL_VERSION> (default: the
+#                         NeuroDesk FSL 6.0.7.22 image, pinned by digest);
+#                         required when FSL_VERSION is not 6.0.7.22
 #   MRTRIX_VERSION        forwarded to the FSL builder (default 3.0.8)
 #   ANTS_VERSION          build arg for the ANTs-bearing images (default 2.6.5)
 #   FREESURFER_VERSION    build arg for the FreeSurfer images (default 8.1.0)
@@ -49,6 +52,8 @@ ants_version="${ANTS_VERSION:-2.6.5}"
 freesurfer_version="${FREESURFER_VERSION:-8.1.0}"
 synthstrip_version="${SYNTHSTRIP_VERSION:-}"
 fsl_version="${FSL_VERSION:-6.0.7.22}"
+fsl_image="${FSL_IMAGE:-}"
+default_fsl_image="docker.io/vnmd/fsl_6.0.7.22@sha256:7532b5a88e8fd830b1d60b89532bfeb6158e9b1035d79182d944e7966f4abfb5"
 
 DEMO_STEMS=(neurosnake-core)
 DEMO_FULL_STEMS=(neurosnake-core freesurfer_fsl_ants)
@@ -73,6 +78,16 @@ FSL_DELEGATED=(fsl mrtrix_with_fsl neurosnake-core)
 
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 to_bool() { case "${1:-0}" in 1|true|TRUE|yes|YES|y|Y) return 0 ;; *) return 1 ;; esac; }
+
+# FSL comes from an image that holds /opt/fsl-<version> (see the definitions).
+# The default is the NeuroDesk image of FSL 6.0.7.22, pinned by digest; another
+# FSL_VERSION needs its own FSL_IMAGE.
+if [[ -z "$fsl_image" ]]; then
+    if [[ "$fsl_version" != 6.0.7.22 ]]; then
+        die "FSL_VERSION=$fsl_version needs FSL_IMAGE, an image that holds /opt/fsl-$fsl_version (NeuroDesk publishes docker.io/vnmd/fsl_<version>; pin it by digest)"
+    fi
+    fsl_image="$default_fsl_image"
+fi
 
 declare -a privilege_args=()
 if to_bool "$container_fakeroot"; then
@@ -165,12 +180,14 @@ build_args_for() {
         freesurfer)
             printf '%s\n' \
                 "--build-arg" "FREESURFER_VERSION=$freesurfer_version" \
-                "--build-arg" "FSL_VERSION=$fsl_version"
+                "--build-arg" "FSL_VERSION=$fsl_version" \
+                "--build-arg" "FSL_IMAGE=$fsl_image"
             ;;
         freesurfer_fsl_ants)
             printf '%s\n' \
                 "--build-arg" "FREESURFER_VERSION=$freesurfer_version" \
                 "--build-arg" "FSL_VERSION=$fsl_version" \
+                "--build-arg" "FSL_IMAGE=$fsl_image" \
                 "--build-arg" "ANTS_VERSION=$ants_version"
             ;;
         synthstrip)
@@ -222,7 +239,8 @@ if [[ ${#delegated_fsl[@]} -gt 0 ]]; then
         "${delegated_fsl[*]}"
     OUTPUT_DIR="$output_dir" APPTAINER="$runtime" REPLACE="$replace" \
         CONTAINER_FAKEROOT="$container_fakeroot" \
-        FSL_VERSION="$fsl_version" MRTRIX_VERSION="${MRTRIX_VERSION:-3.0.8}" \
+        FSL_VERSION="$fsl_version" FSL_IMAGE="$fsl_image" \
+        MRTRIX_VERSION="${MRTRIX_VERSION:-3.0.8}" \
         ANTS_VERSION="$ants_version" \
         bash "$script_dir/build_fsl_containers.sh" "${delegated_fsl[@]}"
 fi

@@ -5,6 +5,9 @@ set -euo pipefail
 # Reusable definitions default to the pinned FSL 6.0.7.22, MRtrix 3.0.8 and
 # ANTs 2.6.5; build arguments select another producer. With no arguments fsl and
 # mrtrix_with_fsl are built. Pass stems to build only those images.
+# FSL is copied from FSL_IMAGE (default: the NeuroDesk FSL 6.0.7.22 image,
+# pinned by digest); another FSL_VERSION needs an FSL_IMAGE that holds
+# /opt/fsl-<FSL_VERSION>.
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(realpath "$script_dir/../..")"
@@ -14,6 +17,8 @@ runtime="${APPTAINER:-}"
 replace="${REPLACE:-0}"
 container_fakeroot="${CONTAINER_FAKEROOT:-1}"
 fsl_version="${FSL_VERSION:-6.0.7.22}"
+fsl_image="${FSL_IMAGE:-}"
+default_fsl_image="docker.io/vnmd/fsl_6.0.7.22@sha256:7532b5a88e8fd830b1d60b89532bfeb6158e9b1035d79182d944e7966f4abfb5"
 mrtrix_version="${MRTRIX_VERSION:-3.0.8}"
 ants_version="${ANTS_VERSION:-2.6.5}"
 expected_fsl="${EXPECTED_FSL_VERSION:-}"
@@ -21,7 +26,7 @@ minimum_ptx2="${MINIMUM_PTX2_VERSION:-}"
 expected_mrtrix="${EXPECTED_MRTRIX_COMMIT:-}"
 validator="$script_dir/validate_fsl_container.py"
 
-if [[ "$fsl_version" != "latest" && -z "$expected_fsl" ]]; then
+if [[ -z "$expected_fsl" ]]; then
     expected_fsl="$fsl_version"
 fi
 if [[ -z "$expected_mrtrix" && "$mrtrix_version" =~ ^[0-9a-fA-F]{40}$ ]]; then
@@ -30,6 +35,16 @@ fi
 
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 to_bool() { case "${1:-0}" in 1|true|TRUE|yes|YES|y|Y) return 0 ;; *) return 1 ;; esac; }
+
+# FSL comes from an image that holds /opt/fsl-<version> (see the definitions).
+# The default is the NeuroDesk image of FSL 6.0.7.22, pinned by digest; another
+# FSL_VERSION needs its own FSL_IMAGE.
+if [[ -z "$fsl_image" ]]; then
+    if [[ "$fsl_version" != 6.0.7.22 ]]; then
+        die "FSL_VERSION=$fsl_version needs FSL_IMAGE, an image that holds /opt/fsl-$fsl_version (NeuroDesk publishes docker.io/vnmd/fsl_<version>; pin it by digest)"
+    fi
+    fsl_image="$default_fsl_image"
+fi
 
 declare -a requested=("$@")
 if [[ ${#requested[@]} -eq 0 ]]; then
@@ -95,16 +110,19 @@ for stem in "${requested[@]}"; do
     case "$stem" in
         fsl)
             build_one fsl \
-                --build-arg "FSL_VERSION=$fsl_version"
+                --build-arg "FSL_VERSION=$fsl_version" \
+                --build-arg "FSL_IMAGE=$fsl_image"
             ;;
         mrtrix_with_fsl)
             build_one mrtrix_with_fsl \
                 --build-arg "FSL_VERSION=$fsl_version" \
+                --build-arg "FSL_IMAGE=$fsl_image" \
                 --build-arg "MRTRIX_VERSION=$mrtrix_version"
             ;;
         neurosnake-core)
             build_one neurosnake-core \
                 --build-arg "FSL_VERSION=$fsl_version" \
+                --build-arg "FSL_IMAGE=$fsl_image" \
                 --build-arg "MRTRIX_VERSION=$mrtrix_version" \
                 --build-arg "ANTS_VERSION=$ants_version"
             ;;
@@ -143,8 +161,8 @@ python3 "$validator" \
         printf '%s\t%s\n' "$(sha256sum "$target" | awk '{print $1}')" "$target"
     done
 } > "$output_dir/fsl_container_sha256.tsv"
-printf 'FSL container build complete: requested FSL=%s MRtrix=%s ANTs=%s' \
-    "$fsl_version" "$mrtrix_version" "$ants_version"
+printf 'FSL container build complete: requested FSL=%s (from %s) MRtrix=%s ANTs=%s' \
+    "$fsl_version" "$fsl_image" "$mrtrix_version" "$ants_version"
 if [[ -n "$minimum_ptx2" ]]; then
     printf ', fsl-ptx2 >= %s' "$minimum_ptx2"
 fi
