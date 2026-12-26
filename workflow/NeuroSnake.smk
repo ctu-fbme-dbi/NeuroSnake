@@ -15,13 +15,23 @@ if str(WORKFLOW_SCRIPTS_ROOT) not in sys.path:
 if str(WORKFLOW_LIB_ROOT) not in sys.path:
     sys.path.insert(0, str(WORKFLOW_LIB_ROOT))
 
-from neurosnake.snakemake_compat import install_scheduler_resource_fix, require_enforced_limits
+from neurosnake.snakemake_compat import (
+    install_clock_skew_tolerance,
+    install_scheduler_resource_fix,
+    require_enforced_limits,
+)
 
 # Snakemake 9.10.0-9.16.3 (9.11.6 is pinned) does not subtract the resources of a
 # job that is the only ready job; without this --cores/--resources are not enforced.
 # A scheduler whose accounting cannot be read stops the workflow unless the limits
 # canary of `neurosnake run` measured enforcement.
 require_enforced_limits(install_scheduler_resource_fix())
+
+# A wall clock that steps back (WSL2 under load) makes Snakemake fail a finished job
+# whose touched output is then older than its input. Outputs that trail their newest
+# input by up to NEUROSNAKE_CLOCK_SKEW_TOLERANCE_SECONDS (default 30) are re-stamped
+# just after it, with a warning; a larger gap still fails.
+install_clock_skew_tolerance()
 
 # Rule scripts are child processes; they read the grid policy from this variable.
 _qform_quaternion_precision = str(

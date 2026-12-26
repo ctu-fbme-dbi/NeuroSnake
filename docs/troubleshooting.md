@@ -246,6 +246,26 @@ more running at once than the limits allow: use the pinned environment or a
 Snakemake release from 9.17.1. See
 [Cluster execution](hpc.md#resource-limits).
 
+## Output has older modification time than input
+
+Snakemake stops with `Output ... has older modification time (...) than input
+... This could indicate a clock skew problem`. The job itself finished; the
+system clock stepped back after its input was written. WSL2 does this under
+load. NeuroSnake accepts a gap of up to 30 s: it gives the output a
+modification time just after its input's and prints a
+`NEUROSNAKE_CLOCK_SKEW_TOLERATED` warning with the rule, the output and the
+gap. File contents are not changed. Set
+`NEUROSNAKE_CLOCK_SKEW_TOLERANCE_SECONDS` to change the limit; `0` restores
+Snakemake's strict check. A larger gap still fails: then the clock or the
+file system is wrong by more than a short step.
+
+To check the clock on WSL2, compare `date` with the Windows clock, and look at
+`/sys/devices/system/clocksource/clocksource0/current_clocksource`. If it is
+`tsc` and the clock keeps stepping back, `hyperv_clocksource_tsc_page` may be
+steadier:
+`echo hyperv_clocksource_tsc_page | sudo tee /sys/devices/system/clocksource/clocksource0/current_clocksource`.
+The setting lasts until WSL restarts.
+
 ## Stale file handle, or storage did not answer (exit 75)
 
 `ENV_INTERPRETER_UNAVAILABLE` or `ENV_STORAGE_UNAVAILABLE`, exit status 75,

@@ -1,4 +1,4 @@
-"""Workarounds for defects of the pinned Snakemake that affect cluster runs.
+"""Workarounds for Snakemake defects and host conditions that break runs.
 
 Scheduler resource accounting
 -----------------------------
@@ -34,6 +34,21 @@ Three independent lines of defence
    read from its source, unless enforcement was shown by measurement.
 3. ``neurosnake.limits_canary`` - runs a small workflow with the installed
    Snakemake and measures that cores, memory and a counted resource hold.
+
+A system clock that steps backwards
+-----------------------------------
+After a job, Snakemake touches its outputs ("now") and then requires each to be
+at least as new as the newest input (``DAG.check_output_mtime``). When the wall
+clock stepped back after that input was written, the check fails with "has
+older modification time ... clock skew" although the job finished correctly.
+WSL2 does this under load: its clock was measured stepping back by up to
+0.8 s at a time, 2.3 s in two minutes, and runs failed in different rules.
+
+``install_clock_skew_tolerance`` wraps that check. An output that is behind its
+newest input by at most ``NEUROSNAKE_CLOCK_SKEW_TOLERANCE_SECONDS`` (default
+30; 0 restores the strict check) gets the input's modification time plus 1 ms,
+and a ``NEUROSNAKE_CLOCK_SKEW_TOLERATED`` warning names the rule, the output
+and the gap. File contents are not touched. A larger gap still fails as before.
 """
 
 from __future__ import annotations
@@ -58,6 +73,11 @@ NOT_NEEDED = "not_needed"
 UNSUPPORTED = "unsupported_layout"
 
 _MARK = "_neurosnake_resource_fix"
+_SKEW_MARK = "_neurosnake_clock_skew_tolerance"
+# Seconds an output may trail its newest input before the mtime check fails.
+CLOCK_SKEW_ENV = "NEUROSNAKE_CLOCK_SKEW_TOLERANCE_SECONDS"
+DEFAULT_CLOCK_SKEW_TOLERANCE = 30.0
+DISABLED = "disabled"
 # The single-job branch returns straight from the greedy selector.
 _DEFECT = re.compile(
     r"if\s+len\(jobs\)\s*==\s*1\s*:\s*\n\s*return\s+self\.job_selector_greedy\("
@@ -218,3 +238,72 @@ def require_enforced_limits(status: str, environ=None, stream=None) -> str:
         "Run through `neurosnake run` (its limits canary measures enforcement), install a Snakemake with "
         f"known accounting, or set {ALLOW_UNENFORCED_ENV}=1 to run without the guarantee."
     )
+
+
+def clock_skew_tolerance(environ=None) -> float:
+    """Seconds an output may trail its newest input; 0 keeps Snakemake's strict check."""
+    import math
+    import os
+
+    environ = os.environ if environ is None else environ
+    raw = str(environ.get(CLOCK_SKEW_ENV, "")).strip()
+    if not raw:
+        return DEFAULT_CLOCK_SKEW_TOLERANCE
+    try:
+        value = float(raw)
+    except ValueError:
+        value = float("nan")
+    if not math.isfinite(value) or value < 0:
+        raise ValueError(f"{CLOCK_SKEW_ENV} must be a number of seconds >= 0, got {raw!r}")
+    return value
+
+
+def install_clock_skew_tolerance(dag_class=None, environ=None, stream=None) -> str:
+    """Let a finished job's outputs trail its inputs by a backward clock step. Returns a status."""
+    stream = sys.stderr if stream is None else stream
+    if dag_class is None:
+        try:
+            from snakemake.dag import DAG
+        except Exception:  # noqa: BLE001 - other Snakemake layouts are reported, not fatal
+            print(f"NEUROSNAKE_CLOCK_SKEW_TOLERANCE={UNSUPPORTED}", file=stream)
+            return UNSUPPORTED
+        dag_class = DAG
+    original = dag_class.__dict__.get("check_output_mtime")
+    if getattr(original, _SKEW_MARK, False):
+        return ALREADY_PATCHED
+    if original is None or not inspect.iscoroutinefunction(original):
+        print(f"NEUROSNAKE_CLOCK_SKEW_TOLERANCE={UNSUPPORTED}", file=stream)
+        return UNSUPPORTED
+    tolerance = clock_skew_tolerance(environ)
+    if tolerance == 0:
+        print(f"NEUROSNAKE_CLOCK_SKEW_TOLERANCE={DISABLED}", file=stream)
+        return DISABLED
+
+    async def check_output_mtime(self, job, expanded_output):
+        inputs = []
+        for path in job.input:
+            if await path.exists_local():
+                inputs.append(((await path.mtime_uncached(skip_storage=True)).local(), path))
+        if inputs:
+            newest, newest_path = max(inputs, key=lambda item: item[0])
+            for path in expanded_output:
+                if not await path.exists_local():
+                    continue
+                behind = newest - (await path.mtime_uncached(skip_storage=True)).local()
+                if 0 < behind <= tolerance:
+                    # 1 ms past the input survives float rounding of the stored mtime.
+                    path.touch(times=(newest + 0.001, newest + 0.001))
+                    print(
+                        f"WARNING NEUROSNAKE_CLOCK_SKEW_TOLERATED rule={job.rule.name} "
+                        f"output={path} behind_seconds={behind:.3f} input={newest_path}: "
+                        "the system clock stepped back after the input was written; "
+                        "the output's modification time was set just after the input's",
+                        file=stream,
+                    )
+        return await original(self, job, expanded_output)
+
+    setattr(check_output_mtime, _SKEW_MARK, True)
+    check_output_mtime.__wrapped__ = original
+    dag_class.check_output_mtime = check_output_mtime
+    print(f"NEUROSNAKE_CLOCK_SKEW_TOLERANCE=patched max_seconds={tolerance:g}", file=stream)
+    return PATCHED

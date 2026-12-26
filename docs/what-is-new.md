@@ -51,6 +51,13 @@ what the release contains and its known limitations.
   faults exit with status 75.
 - Snakemake resource-limit repair and a limits canary before computing runs, so the
   declared `threads`, `mem_mb` and `gpu` values limit concurrency.
+- Tolerance for a system clock that steps backwards (seen on WSL2 under load). A
+  finished job no longer fails with "has older modification time ... clock skew"
+  when its output trails its newest input by up to 30 s: the output gets a
+  modification time just after the input's and the log shows
+  `NEUROSNAKE_CLOCK_SKEW_TOLERATED`. `NEUROSNAKE_CLOCK_SKEW_TOLERANCE_SECONDS`
+  sets the limit; `0` restores the strict check. See
+  [Troubleshooting](troubleshooting.md#output-has-older-modification-time-than-input).
 - ANTs ventricle mask (`pipeline_settings.atropos_csf_selection.ventricle_mask`):
   by default all selected CSF inside the brain mask trims the seeds
   (`interior_csf`), as in the FSL and FreeSurfer routes. Development versions before
