@@ -20,6 +20,13 @@ under `<RUN_DIR>/output/.neurosnake/attempts/`:
 bash demo/run_demo.sh --execute
 ```
 
+**Disk space.** Keep at least 40 GB free before you build the demo image. The
+build keeps the 8.3 GB FSL source image in the Apptainer cache, unpacks it in
+`APPTAINER_TMPDIR`, and writes `neurosnake-core.sif` (about 6.3 GB); a `fast` run
+then writes about 0.6 GB. `full` mode needs more, because `freesurfer_fsl_ants.sif`
+alone is about 19.8 GB. To build on another disk, set `APPTAINER_CACHEDIR` and
+`APPTAINER_TMPDIR` as in [Container images](installation.md#container-images).
+
 ## Modes
 
 `DEMO_PROFILE` selects the mode. The default is `fast`.
@@ -169,7 +176,9 @@ only. Per-stage wall times and output byte sizes are written automatically to
 `<RUN_DIR>/timing.json` and `<RUN_DIR>/runtime_and_storage.{json,md}`.
 
 On Windows, run inside an Ubuntu WSL2 distribution using the CPU Singularity
-profile (`profiles/singularity/cpu` is selected automatically by `run_demo.sh`):
+profile (`profiles/singularity/cpu` is selected automatically by `run_demo.sh`).
+The 40 GB must be free on the Windows drive that holds the distribution's
+virtual disk; `df -h ~` inside WSL can show more space than that drive has:
 
 ```bash
 conda env create -f environment.yaml

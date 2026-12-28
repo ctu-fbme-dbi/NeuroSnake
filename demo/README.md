@@ -17,6 +17,11 @@ DEMO_PROFILE=full CORES=18 FS_LICENSE=/path/to/license.txt \
     bash demo/run_demo.sh --execute                     # full 3-backend execute
 ```
 
+Keep at least 40 GB of free disk space before you build the demo image: the
+Apptainer cache and build directory hold the 8.3 GB FSL source image while
+`neurosnake-core.sif` (about 6.3 GB) is assembled. `full` mode needs more. See
+[Synthetic demo](../docs/demo.md).
+
 The demo uses the same CLI as a real study. Dry runs call
 `neurosnake plan --static-validation`, so planning requires neither a container
 runtime, `.sif` images, nor `FS_LICENSE`. `--execute` checks the container

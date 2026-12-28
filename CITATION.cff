@@ -13,6 +13,7 @@ abstract: >-
 type: software
 license: MIT
 version: 1.0.0
+date-released: "2026-12-28"
 repository-code: https://github.com/ctu-fbme-dbi/NeuroSnake
 url: https://ctu-fbme-dbi.github.io/NeuroSnake/
 

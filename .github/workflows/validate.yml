@@ -34,7 +34,7 @@ jobs:
           activate-environment: neurosnake
           environment-file: environment.yaml
           miniforge-version: latest
-          auto-activate-base: false
+          auto-activate: false
 
       - name: Install NeuroSnake
         run: python -m pip install -e ".[docs]"

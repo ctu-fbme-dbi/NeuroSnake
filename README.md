@@ -64,7 +64,8 @@ bash demo/run_demo.sh --execute                         # run, verify, audit
 ```
 
 The fast profile is sized for 4 cores and about 16 GB of memory (the memory figure is
-an estimate; it was not measured). For the full profile, build the images with
+an estimate; it was not measured). Keep at least 40 GB of disk free for the image
+build and the run. For the full profile, build the images with
 `--profile demo-full` and run with `DEMO_PROFILE=full`, 18 cores and your own
 `FS_LICENSE`; it adds FSL and FreeSurfer SynthMorph registration and the MRtrix3
 composite engine. See [Synthetic demo](docs/demo.md) and the recorded disk and time

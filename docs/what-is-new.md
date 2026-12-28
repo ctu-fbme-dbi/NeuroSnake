@@ -87,6 +87,8 @@ what the release contains and its known limitations.
 - Synthetic phantom with fast and full demo profiles, verifier, agreement,
   repeatability, fault-injection and figure-export tools. See
   [Synthetic demo](demo.md) and [Reproducibility](reproducibility.md).
+- The demo pages state the disk space it needs: at least 40 GB free for the image
+  build and a `fast` run, more for `full` mode. See [Synthetic demo](demo.md).
 - A worked HCP example (`examples/hcp_thalamus.yaml`), browser generators for
   commands and configuration ([Setup generators](command-builder.md)) and this
   documentation site.
