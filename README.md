@@ -5,6 +5,8 @@ tractography and connectivity-based parcellation. A run is defined by seed
 masks, target masks, optional exclusion masks, an input provider, and explicit
 registration and tractography backends.
 
+Documentation: <https://ctu-fbme-dbi.github.io/NeuroSnake/>
+
 ## Purpose and main contribution
 
 Connectivity-based parcellation is usually assembled from ad hoc scripts. NeuroSnake
