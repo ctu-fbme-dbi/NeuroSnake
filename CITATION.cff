@@ -14,6 +14,14 @@ type: software
 license: MIT
 version: 1.0.0
 date-released: "2026-12-31"
+doi: 10.5281/zenodo.25841782
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25841782
+    description: Version 1.0.0 archived on Zenodo
+  - type: doi
+    value: 10.5281/zenodo.25841781
+    description: All versions on Zenodo; resolves to the latest version
 repository-code: https://github.com/ctu-fbme-dbi/NeuroSnake
 url: https://ctu-fbme-dbi.github.io/NeuroSnake/
 

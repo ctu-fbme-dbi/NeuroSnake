@@ -301,5 +301,7 @@ Use `CITATION.cff` for the current software citation. In a methods section,
 report the version and route details above, then cite FSL, MRtrix3, ANTs,
 FreeSurfer, or other tools that materially contributed to the selected run.
 
-Publication and archive DOI fields remain absent until real identifiers are
-assigned.
+Version 1.0.0 is archived on Zenodo as
+[10.5281/zenodo.25841782](https://doi.org/10.5281/zenodo.25841782). The concept DOI
+[10.5281/zenodo.25841781](https://doi.org/10.5281/zenodo.25841781) always resolves to the
+latest version. The article DOI will be added on publication.

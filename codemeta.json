@@ -7,6 +7,7 @@
   "codeRepository": "https://github.com/ctu-fbme-dbi/NeuroSnake",
   "issueTracker": "https://github.com/ctu-fbme-dbi/NeuroSnake/issues",
   "url": "https://ctu-fbme-dbi.github.io/NeuroSnake/",
+  "identifier": "https://doi.org/10.5281/zenodo.25841782",
   "programmingLanguage": [
     "Python",
     "Shell",

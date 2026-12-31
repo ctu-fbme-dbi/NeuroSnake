@@ -5,6 +5,8 @@ tractography and connectivity-based parcellation. A run is defined by seed
 masks, target masks, optional exclusion masks, an input provider, and explicit
 registration and tractography backends.
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25841781.svg)](https://doi.org/10.5281/zenodo.25841781)
+
 Documentation: <https://ctu-fbme-dbi.github.io/NeuroSnake/>
 
 ## Purpose and main contribution
@@ -156,7 +158,9 @@ built images. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 GitHub's citation interface reads [`CITATION.cff`](CITATION.cff); machine-readable
 metadata is in [`codemeta.json`](codemeta.json). Report the NeuroSnake version,
 configuration, container digests, input route, tractography engine, and registration
-backend, and cite the neuroimaging tools used by the selected route. A software
+backend, and cite the neuroimaging tools used by the selected route. Version 1.0.0
+is archived on Zenodo as [10.5281/zenodo.25841782](https://doi.org/10.5281/zenodo.25841782); the concept DOI
+[10.5281/zenodo.25841781](https://doi.org/10.5281/zenodo.25841781) always resolves to the latest version. A software
 article describing NeuroSnake is in preparation; its reference will be added on
 publication.
 
