@@ -77,7 +77,6 @@ markdown_extensions:
 
 extra_css:
   - stylesheets/command-builder.css
-  - stylesheets/config-generator.css
 
 extra_javascript:
   - path: javascripts/command-builder/app.mjs

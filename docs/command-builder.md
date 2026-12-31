@@ -1,3 +1,8 @@
+---
+hide:
+  - toc
+---
+
 # Browser generators
 
 This page provides two client-side helpers:
